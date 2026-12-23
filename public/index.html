@@ -805,7 +805,7 @@
   <div class="wl-bottom">
     <button class="wl-btn-share" onclick="shareWorkLog()">SHARE WORKLOG</button>
     <div class="wl-btn-row">
-      <button class="wl-link-btn" onclick="downloadWorkLog()">⬇ Simpan PNG (4:5)</button>
+      <button class="wl-link-btn" onclick="downloadWorkLog()">⬇ Simpan PNG (9:16)</button>
       <button class="wl-link-btn" id="wl-copy-btn" onclick="copyWorkLogCaption()">📋 Salin Caption</button>
     </div>
     <button class="wl-btn-cont" onclick="closeWorkLog()">CONTINUE</button>
@@ -1321,6 +1321,7 @@ function checkMilestoneAchievement(totViews) {
 }
 
 function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
   ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
@@ -1355,22 +1356,22 @@ function getMilestoneDays(contentList, targetVal) {
 const WL_FLOATING_CARDS = [
   // Top-left (Belzona 66K)
   { src: '/thumbs/thumb_belzona.jpg', css: 'top:5%; left:-5%; width:112px; height:198px; --rot:-11deg; --op:0.32; --dur:7.2s; --del:0s;',
-    cx: 130, cy: 295, w: 230, h: 408, rot: -11, alpha: 0.30 },
+    cx: 135, cy: 365, w: 265, h: 470, rot: -11, alpha: 0.32 },
   // Top-right (Dent Puller 22K)
   { src: '/thumbs/thumb_dent.jpg', css: 'top:4%; right:-4%; width:112px; height:198px; --rot:10deg; --op:0.32; --dur:8.1s; --del:-1.4s;',
-    cx: 950, cy: 275, w: 230, h: 408, rot: 10, alpha: 0.30 },
+    cx: 945, cy: 340, w: 265, h: 470, rot: 10, alpha: 0.32 },
   // Mid-left (Crane Mini 50K)
   { src: '/thumbs/thumb_crane.jpg', css: 'top:39%; left:-11%; width:104px; height:184px; --rot:8deg; --op:0.22; --dur:8.8s; --del:-2.2s;',
-    cx: 65, cy: 715, w: 205, h: 364, rot: 8, alpha: 0.22 },
+    cx: 55, cy: 960, w: 240, h: 426, rot: 8, alpha: 0.22 },
   // Mid-right (Steam Paradox 1.3K)
   { src: '/thumbs/thumb_steam.jpg', css: 'top:38%; right:-10%; width:104px; height:184px; --rot:-8deg; --op:0.25; --dur:7.8s; --del:-0.9s;',
-    cx: 1015, cy: 695, w: 205, h: 364, rot: -8, alpha: 0.24 },
+    cx: 1025, cy: 935, w: 240, h: 426, rot: -8, alpha: 0.25 },
   // Bottom-left (Plastic Welder)
   { src: '/thumbs/thumb_welder.jpg', css: 'bottom:8%; left:-3%; width:108px; height:192px; --rot:-13deg; --op:0.26; --dur:8.4s; --del:-1.8s;',
-    cx: 155, cy: 1125, w: 220, h: 390, rot: -13, alpha: 0.26 },
+    cx: 150, cy: 1555, w: 255, h: 454, rot: -13, alpha: 0.27 },
   // Bottom-right (Pipe Leak Tape)
   { src: '/thumbs/thumb_pipe.jpg', css: 'bottom:7%; right:-3%; width:108px; height:192px; --rot:9deg; --op:0.26; --dur:7.4s; --del:-2.6s;',
-    cx: 925, cy: 1115, w: 220, h: 390, rot: 9, alpha: 0.26 }
+    cx: 930, cy: 1535, w: 255, h: 454, rot: 9, alpha: 0.27 }
 ];
 
 let WL_READY_PROMISE = null;
@@ -1438,12 +1439,13 @@ async function generateWorkLogCanvas() {
   // Preload all 6 viral video cover thumbnails (same-origin, zero CORS taint)
   const imgs = await Promise.all(WL_FLOATING_CARDS.map(card => loadWorkLogImg(card.src)));
 
-  // Render matching Dark Obsidian 1080x1350 (4:5) PNG for Facebook / IG / Threads sharing
-  const W = 1080, H = 1350;
+  // Render matching Dark Obsidian 1080x1920 (9:16) PNG matching live phone preview
+  const W = 1080, H = 1920;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   const cx = W / 2;
+  const cyMid = 930;
 
   // 1. Deep Obsidian Canvas (#050507)
   ctx.fillStyle = '#050507';
@@ -1453,14 +1455,14 @@ async function generateWorkLogCanvas() {
   ctx.save();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
   ctx.lineWidth = 1.5;
-  const step = 64;
+  const step = 68;
   for (let x = step; x < W; x += step) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
   }
   for (let y = step; y < H; y += step) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
-  const gridVig = ctx.createRadialGradient(cx, 580, 180, cx, 580, 740);
+  const gridVig = ctx.createRadialGradient(cx, cyMid, 200, cx, cyMid, 880);
   gridVig.addColorStop(0, 'rgba(5, 5, 7, 0)');
   gridVig.addColorStop(1, 'rgba(5, 5, 7, 0.92)');
   ctx.fillStyle = gridVig;
@@ -1477,25 +1479,25 @@ async function generateWorkLogCanvas() {
 
     // Drop shadow behind floating card
     ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-    ctx.shadowBlur = 42;
-    ctx.shadowOffsetY = 18;
-    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    ctx.shadowBlur = 46;
+    ctx.shadowOffsetY = 20;
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 30);
     ctx.fillStyle = 'rgba(10, 10, 14, 0.65)';
     ctx.fill();
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
     // Clipped blurred thumbnail
     ctx.save();
-    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 30);
     ctx.clip();
     ctx.globalAlpha = card.alpha;
     try { ctx.filter = 'blur(3.2px) saturate(0.85) brightness(0.78)'; } catch (e) {}
-    ctx.drawImage(img, -card.w / 2 - 12, -card.h / 2 - 12, card.w + 24, card.h + 24);
+    ctx.drawImage(img, -card.w / 2 - 14, -card.h / 2 - 14, card.w + 28, card.h + 28);
     try { ctx.filter = 'none'; } catch (e) {}
     ctx.restore();
 
     // Subtle warm ember rim border
-    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 30);
     ctx.strokeStyle = 'rgba(255, 130, 80, 0.24)';
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -1503,21 +1505,21 @@ async function generateWorkLogCanvas() {
   });
 
   // Soft dark radial center scrim + layered ambient ember halos so hero text stays razor-sharp
-  const centerScrim = ctx.createRadialGradient(cx, 620, 90, cx, 620, 620);
+  const centerScrim = ctx.createRadialGradient(cx, cyMid, 120, cx, cyMid, 760);
   centerScrim.addColorStop(0, 'rgba(5, 5, 7, 0.78)');
-  centerScrim.addColorStop(0.62, 'rgba(5, 5, 7, 0.32)');
+  centerScrim.addColorStop(0.62, 'rgba(5, 5, 7, 0.30)');
   centerScrim.addColorStop(1, 'rgba(5, 5, 7, 0.08)');
   ctx.fillStyle = centerScrim;
   ctx.fillRect(0, 0, W, H);
 
-  const glowTop = ctx.createRadialGradient(cx, 580, 40, cx, 580, 560);
+  const glowTop = ctx.createRadialGradient(cx, cyMid - 40, 50, cx, cyMid - 40, 620);
   glowTop.addColorStop(0, 'rgba(255, 75, 23, 0.30)');
   glowTop.addColorStop(0.5, 'rgba(255, 46, 59, 0.11)');
   glowTop.addColorStop(1, 'rgba(5, 5, 7, 0)');
   ctx.fillStyle = glowTop;
   ctx.fillRect(0, 0, W, H);
 
-  const glowBot = ctx.createRadialGradient(cx, 1220, 40, cx, 1220, 520);
+  const glowBot = ctx.createRadialGradient(cx, H - 140, 40, cx, H - 140, 580);
   glowBot.addColorStop(0, 'rgba(255, 46, 59, 0.16)');
   glowBot.addColorStop(1, 'rgba(5, 5, 7, 0)');
   ctx.fillStyle = glowBot;
@@ -1526,14 +1528,14 @@ async function generateWorkLogCanvas() {
   // 3. Concentric Precision Orbital Rings behind Milestone Number
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, 620, 315, 0, Math.PI * 2);
+  ctx.arc(cx, cyMid, 330, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255, 120, 71, 0.16)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.setLineDash([8, 14]);
-  ctx.arc(cx, 620, 425, 0, Math.PI * 2);
+  ctx.arc(cx, cyMid, 445, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.8;
   ctx.stroke();
@@ -1542,17 +1544,17 @@ async function generateWorkLogCanvas() {
   // Subtle horizontal crosshair ticks
   ctx.strokeStyle = 'rgba(255, 120, 71, 0.28)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(76, 620); ctx.lineTo(155, 620); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W - 155, 620); ctx.lineTo(W - 76, 620); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(76, cyMid); ctx.lineTo(155, cyMid); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W - 155, cyMid); ctx.lineTo(W - 76, cyMid); ctx.stroke();
   ctx.restore();
 
   // 4. Subtle Ember Dust Particles + Editorial Corner Framing Hairlines
   ctx.save();
   const sparks = [
-    [190, 340, 3.2, 0.45], [880, 310, 2.8, 0.40], [260, 740, 2.5, 0.35],
-    [820, 480, 3.5, 0.50], [150, 520, 2.2, 0.30], [920, 620, 2.6, 0.38],
-    [340, 260, 2.4, 0.32], [740, 250, 3.0, 0.42], [650, 890, 2.8, 0.38],
-    [410, 960, 2.2, 0.30]
+    [190, 520, 3.2, 0.45], [880, 480, 2.8, 0.40], [260, 1140, 2.5, 0.35],
+    [820, 720, 3.5, 0.50], [150, 820, 2.2, 0.30], [920, 1020, 2.6, 0.38],
+    [340, 380, 2.4, 0.32], [740, 370, 3.0, 0.42], [650, 1320, 2.8, 0.38],
+    [410, 1420, 2.2, 0.30]
   ];
   for (const [sx, sy, sr, sa] of sparks) {
     ctx.fillStyle = `rgba(255, 155, 110, ${sa})`;
@@ -1561,7 +1563,7 @@ async function generateWorkLogCanvas() {
   // Minimal corner L-brackets
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.lineWidth = 2.5;
-  const pad = 54, arm = 30;
+  const pad = 54, arm = 34;
   ctx.beginPath();
   ctx.moveTo(pad, pad + arm); ctx.lineTo(pad, pad); ctx.lineTo(pad + arm, pad);
   ctx.moveTo(W - pad - arm, pad); ctx.lineTo(W - pad, pad); ctx.lineTo(W - pad, pad + arm);
@@ -1570,33 +1572,33 @@ async function generateWorkLogCanvas() {
   ctx.stroke();
   ctx.restore();
 
-  // 6. Top WorkLog Pill
-  roundRect(ctx, cx - 210, 108, 420, 54, 999);
+  // 6. Top WorkLog Pill (clean pill radius clamped in roundRect)
+  roundRect(ctx, cx - 220, 156, 440, 58, 999);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(248, 242, 232, 0.82)'; ctx.font = '800 21px ui-monospace, monospace';
-  ctx.fillText('NGOPI ONLEN  •  WORKLOG', cx, 142);
+  ctx.fillStyle = 'rgba(248, 242, 232, 0.82)'; ctx.font = '800 22px ui-monospace, monospace';
+  ctx.fillText('NGOPI ONLEN  •  WORKLOG', cx, 193);
 
   // 7. Centered Hero Typography (Milestone + Subtitle + Date)
   ctx.save();
-  const numGrad = ctx.createLinearGradient(0, 480, 0, 700);
+  const numGrad = ctx.createLinearGradient(0, cyMid - 150, 0, cyMid + 90);
   numGrad.addColorStop(0, '#FFFFFF');
   numGrad.addColorStop(1, '#FFE2D6');
   ctx.fillStyle = numGrad;
   ctx.shadowColor = 'rgba(255, 75, 23, 0.42)';
-  ctx.shadowBlur = 44;
-  ctx.font = '900 264px system-ui, -apple-system, sans-serif';
-  ctx.fillText(tier.lbl, cx, 675);
+  ctx.shadowBlur = 46;
+  ctx.font = '900 278px system-ui, -apple-system, sans-serif';
+  ctx.fillText(tier.lbl, cx, cyMid + 55);
   ctx.restore();
 
   ctx.fillStyle = '#FF7847';
-  ctx.font = '900 34px ui-monospace, monospace';
-  ctx.fillText('R E A C H   M I L E S T O N E', cx, 770);
+  ctx.font = '900 36px ui-monospace, monospace';
+  ctx.fillText('R E A C H   M I L E S T O N E', cx, cyMid + 155);
 
-  ctx.fillStyle = 'rgba(229, 231, 235, 0.52)';
-  ctx.font = '700 23px ui-monospace, monospace';
-  ctx.fillText(dateStr, cx, 1235);
+  ctx.fillStyle = 'rgba(229, 231, 235, 0.56)';
+  ctx.font = '700 26px ui-monospace, monospace';
+  ctx.fillText(dateStr, cx, H - 155);
   ctx.textAlign = 'left';
 
   WL_DATA_URL = cv.toDataURL('image/png');
