@@ -750,40 +750,11 @@
   </nav>
 </div>
 
-<!-- WORKLOG DARK OBSIDIAN PURE-FLAME ACHIEVEMENT POP-UP -->
+<!-- WORKLOG DARK OBSIDIAN ACHIEVEMENT POP-UP -->
 <div class="wl-modal" id="wl-modal">
   <div class="wl-top-tag">NGOPI ONLEN &bull; WORKLOG</div>
 
   <div class="wl-stage">
-    <div class="wl-emblem-wrap">
-      <svg class="wl-flame-svg" viewBox="0 0 210 210">
-        <defs>
-          <linearGradient id="flOuter" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FFE047"/>
-            <stop offset="52%" stop-color="#FF6B1A"/>
-            <stop offset="100%" stop-color="#E62419"/>
-          </linearGradient>
-          <linearGradient id="flInner" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FFF9C4"/>
-            <stop offset="100%" stop-color="#FFB300"/>
-          </linearGradient>
-          <filter id="flGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="290" height="290">
-            <feGaussianBlur stdDeviation="10" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <!-- Rising Sparks -->
-        <circle class="wl-spark" cx="56" cy="46" r="4.5" fill="#FFE047"/>
-        <circle class="wl-spark s2" cx="154" cy="38" r="3.8" fill="#FF7847"/>
-        <path class="wl-spark s3" d="M108 18 l3.5 7 l-3.5 7 l-3.5 -7 z" fill="#FFF9C4"/>
-        <!-- Pure Blazing Flame (NO logo inside!) -->
-        <g class="wl-flame-body" filter="url(#flGlow)">
-          <path d="M105 22 C136 44 170 72 168 122 C166 160 140 186 105 186 C70 186 44 160 42 122 C40 84 66 58 82 44 C80 60 90 66 95 56 C97 42 99 30 105 22 Z" fill="url(#flOuter)"/>
-          <path d="M105 68 C126 84 142 104 140 132 C138 156 124 172 105 172 C86 172 72 156 70 132 C68 106 86 88 96 78 C97 86 101 88 105 68 Z" fill="url(#flInner)"/>
-        </g>
-      </svg>
-    </div>
-
     <div class="wl-big-num" id="wl-num">150K</div>
     <div class="wl-sub-lbl">tayangan organik</div>
     <div class="wl-exact" id="wl-exact">23 Des 2026</div>
@@ -1316,19 +1287,44 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
 }
 
+function getMilestoneDays(contentList, targetVal) {
+  const dated = (contentList || [])
+    .map(x => {
+      const raw = x && x.tanggal ? String(x.tanggal).trim() : '';
+      const ms = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? Date.parse(raw + 'T00:00:00') : Date.parse(raw);
+      return Number.isFinite(ms) ? { ms, views: Number(x.tayangan) || 0 } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.ms - b.ms);
+  if (!dated.length) return null;
+  const startMs = dated[0].ms;
+  let acc = 0;
+  let endMs = dated[dated.length - 1].ms;
+  for (const item of dated) {
+    acc += item.views;
+    if (targetVal > 0 && acc >= targetVal) {
+      endMs = item.ms;
+      break;
+    }
+  }
+  return Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
+}
+
 function generateWorkLogCanvas() {
   const c = STATE.content || [];
   const totViews = c.reduce((s, x) => s + x.tayangan, 0);
   const tier = getHighestUnlockedTier(totViews);
   WL_UNLOCKED = tier;
 
+  const days = getMilestoneDays(c, tier.val);
+  const daysText = days ? `Tercapai dalam ${days} hari` : '';
   const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
 
-  // Populate live modal (ONLY 150K milestone + date — NO other milestones!)
+  // Populate live modal (Milestone + days + date, NO logo/flame)
   document.getElementById('wl-num').textContent = tier.lbl;
-  document.getElementById('wl-exact').textContent = dateStr;
+  document.getElementById('wl-exact').textContent = daysText ? `${daysText} \u2022 ${dateStr}` : dateStr;
 
-  // Render matching Dark Obsidian Pure-Flame 1080x1350 PNG for sharing!
+  // Render matching Dark Obsidian 1080x1350 PNG for sharing (typography only, no logo)
   const W = 1080, H = 1350;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -1353,54 +1349,21 @@ function generateWorkLogCanvas() {
   ctx.fillStyle = 'rgba(248, 242, 232, 0.78)'; ctx.font = '800 20px ui-monospace, monospace';
   ctx.fillText('NGOPI ONLEN  •  WORKLOG', W / 2, 142);
 
-  // 2. Pure Blazing Flame Centerpiece (NO logo inside!)
-  const cx = W / 2, cy = 490;
-  ctx.fillStyle = '#FFE047';
-  [[cx - 170, cy - 175, 10], [cx + 165, cy - 190, 8], [cx + 18, cy - 235, 9], [cx - 105, cy - 220, 6]].forEach(([sx, sy, sr]) => {
-    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
-  });
-
-  ctx.save();
-  ctx.translate(cx - 225, cy - 225);
-  ctx.scale(2.15, 2.15);
-
-  const flOut = ctx.createLinearGradient(0, 22, 0, 186);
-  flOut.addColorStop(0, '#FFE047');
-  flOut.addColorStop(0.52, '#FF6B1A');
-  flOut.addColorStop(1, '#E62419');
-  ctx.fillStyle = flOut;
-  ctx.beginPath();
-  ctx.moveTo(105, 22);
-  ctx.bezierCurveTo(136, 44, 170, 72, 168, 122);
-  ctx.bezierCurveTo(166, 160, 140, 186, 105, 186);
-  ctx.bezierCurveTo(70, 186, 44, 160, 42, 122);
-  ctx.bezierCurveTo(40, 84, 66, 58, 82, 44);
-  ctx.bezierCurveTo(80, 60, 90, 66, 95, 56);
-  ctx.bezierCurveTo(97, 42, 99, 30, 105, 22);
-  ctx.fill();
-
-  const flIn = ctx.createLinearGradient(0, 68, 0, 172);
-  flIn.addColorStop(0, '#FFF9C4');
-  flIn.addColorStop(1, '#FFB300');
-  ctx.fillStyle = flIn;
-  ctx.beginPath();
-  ctx.moveTo(105, 68);
-  ctx.bezierCurveTo(126, 84, 142, 104, 140, 132);
-  ctx.bezierCurveTo(138, 156, 124, 172, 105, 172);
-  ctx.bezierCurveTo(86, 172, 72, 156, 70, 132);
-  ctx.bezierCurveTo(68, 106, 86, 88, 96, 78);
-  ctx.bezierCurveTo(97, 86, 101, 88, 105, 68);
-  ctx.fill();
-  ctx.restore();
-
-  // 3. ONLY Giant Milestone Number (150K) + Subtitle + Date (ZERO other targets!)
+  // 2. Centered Typography (Milestone + Subtitle + Days + Date, NO logo/flame)
+  const cx = W / 2;
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 220px system-ui, -apple-system, sans-serif';
-  ctx.fillText(tier.lbl, cx, 935);
+  ctx.font = '900 260px system-ui, -apple-system, sans-serif';
+  ctx.fillText(tier.lbl, cx, 640);
 
   ctx.fillStyle = '#FF7847';
-  ctx.font = '800 50px system-ui, -apple-system, sans-serif';
-  ctx.fillText('tayangan organik', cx, 1015);
+  ctx.font = '800 54px system-ui, -apple-system, sans-serif';
+  ctx.fillText('tayangan organik', cx, 735);
+
+  if (daysText) {
+    ctx.fillStyle = '#E5E7EB';
+    ctx.font = '700 36px system-ui, -apple-system, sans-serif';
+    ctx.fillText(daysText, cx, 835);
+  }
 
   ctx.fillStyle = '#7C8292';
   ctx.font = '700 24px ui-monospace, monospace';
@@ -1422,7 +1385,9 @@ function closeWorkLog() {
 function getWorkLogCaption() {
   const c = STATE.content || [];
   const totViews = c.reduce((s, x) => s + x.tayangan, 0);
-  return `WorkLog hari ini: resmi tembus milestone ${WL_UNLOCKED.lbl} (${fmt(totViews)} tayangan organik). Lanjut ke target berikutnya.`;
+  const days = getMilestoneDays(c, WL_UNLOCKED.val);
+  const dur = days ? ` dalam ${days} hari` : '';
+  return `WorkLog hari ini: resmi tembus milestone ${WL_UNLOCKED.lbl}${dur} (${fmt(totViews)} tayangan organik). Lanjut ke target berikutnya.`;
 }
 
 async function shareWorkLog() {
