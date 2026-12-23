@@ -116,7 +116,34 @@
   .wl-bg-graphic svg {
     width: 100%; height: 100%; display: block;
   }
-  .wl-top-tag, .wl-stage, .wl-bottom { position: relative; z-index: 2; }
+  .wl-float-layer {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+  }
+  .wl-float-card {
+    position: absolute;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 130, 80, 0.22);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+    opacity: var(--op, 0.28);
+    transform: rotate(var(--rot, 0deg));
+    animation: wlFloatDrift var(--dur, 7.5s) ease-in-out infinite alternate;
+    animation-delay: var(--del, 0s);
+  }
+  .wl-float-card img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    filter: blur(2.2px) saturate(0.85) brightness(0.75);
+    transform: scale(1.06);
+  }
+  .wl-float-scrim {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 68% 52% at 50% 47%, rgba(5, 5, 7, 0.78) 0%, rgba(5, 5, 7, 0.28) 65%, rgba(5, 5, 7, 0.12) 100%);
+  }
+  @keyframes wlFloatDrift {
+    0%   { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+    100% { transform: translateY(-10px) rotate(calc(var(--rot, 0deg) + 2deg)); }
+  }
+  .wl-top-tag, .wl-stage, .wl-bottom { position: relative; z-index: 3; }
   @keyframes wlFlashIn {
     0% { opacity: 0; transform: scale(0.95); }
     100% { opacity: 1; transform: scale(1); }
@@ -765,6 +792,8 @@
 <!-- WORKLOG DARK OBSIDIAN ACHIEVEMENT POP-UP -->
 <div class="wl-modal" id="wl-modal">
   <div class="wl-bg-graphic" id="wl-bg-graphic" aria-hidden="true"></div>
+  <div class="wl-float-layer" id="wl-float-layer" aria-hidden="true"></div>
+  <div class="wl-float-scrim" aria-hidden="true"></div>
   <div class="wl-top-tag">NGOPI ONLEN &bull; WORKLOG</div>
 
   <div class="wl-stage">
@@ -1323,6 +1352,49 @@ function getMilestoneDays(contentList, targetVal) {
   return Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
 }
 
+const WL_FLOATING_CARDS = [
+  // Top-left (Belzona 66K)
+  { src: '/thumbs/thumb_belzona.jpg', css: 'top:5%; left:-5%; width:112px; height:198px; --rot:-11deg; --op:0.32; --dur:7.2s; --del:0s;',
+    cx: 130, cy: 295, w: 230, h: 408, rot: -11, alpha: 0.30 },
+  // Top-right (Dent Puller 22K)
+  { src: '/thumbs/thumb_dent.jpg', css: 'top:4%; right:-4%; width:112px; height:198px; --rot:10deg; --op:0.32; --dur:8.1s; --del:-1.4s;',
+    cx: 950, cy: 275, w: 230, h: 408, rot: 10, alpha: 0.30 },
+  // Mid-left (Crane Mini 50K)
+  { src: '/thumbs/thumb_crane.jpg', css: 'top:39%; left:-11%; width:104px; height:184px; --rot:8deg; --op:0.22; --dur:8.8s; --del:-2.2s;',
+    cx: 65, cy: 715, w: 205, h: 364, rot: 8, alpha: 0.22 },
+  // Mid-right (Steam Paradox 1.3K)
+  { src: '/thumbs/thumb_steam.jpg', css: 'top:38%; right:-10%; width:104px; height:184px; --rot:-8deg; --op:0.25; --dur:7.8s; --del:-0.9s;',
+    cx: 1015, cy: 695, w: 205, h: 364, rot: -8, alpha: 0.24 },
+  // Bottom-left (Plastic Welder)
+  { src: '/thumbs/thumb_welder.jpg', css: 'bottom:8%; left:-3%; width:108px; height:192px; --rot:-13deg; --op:0.26; --dur:8.4s; --del:-1.8s;',
+    cx: 155, cy: 1125, w: 220, h: 390, rot: -13, alpha: 0.26 },
+  // Bottom-right (Pipe Leak Tape)
+  { src: '/thumbs/thumb_pipe.jpg', css: 'bottom:7%; right:-3%; width:108px; height:192px; --rot:9deg; --op:0.26; --dur:7.4s; --del:-2.6s;',
+    cx: 925, cy: 1115, w: 220, h: 390, rot: 9, alpha: 0.26 }
+];
+
+let WL_READY_PROMISE = null;
+const WL_IMG_CACHE = {};
+function loadWorkLogImg(src) {
+  if (WL_IMG_CACHE[src]) return WL_IMG_CACHE[src];
+  WL_IMG_CACHE[src] = new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  return WL_IMG_CACHE[src];
+}
+
+function renderWorkLogFloatingLayer() {
+  const host = document.getElementById('wl-float-layer');
+  if (!host || host.childElementCount > 0) return;
+  host.innerHTML = WL_FLOATING_CARDS.map(item =>
+    `<div class="wl-float-card" style="${item.css}"><img src="${item.src}" alt="" loading="eager"/></div>`
+  ).join('');
+}
+
 function renderWorkLogBgSvg() {
   const W = 400, H = 760;
   const el = document.getElementById('wl-bg-graphic');
@@ -1349,7 +1421,7 @@ function renderWorkLogBgSvg() {
   `;
 }
 
-function generateWorkLogCanvas() {
+async function generateWorkLogCanvas() {
   const c = STATE.content || [];
   const totViews = c.reduce((s, x) => s + x.tayangan, 0);
   const tier = getHighestUnlockedTier(totViews);
@@ -1357,10 +1429,14 @@ function generateWorkLogCanvas() {
 
   const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
 
-  // Populate live modal + matching dark editorial background
+  // Populate live modal + matching dark editorial background + floating viral cards
   document.getElementById('wl-num').textContent = tier.lbl;
   document.getElementById('wl-exact').textContent = dateStr;
   renderWorkLogBgSvg();
+  renderWorkLogFloatingLayer();
+
+  // Preload all 6 viral video cover thumbnails (same-origin, zero CORS taint)
+  const imgs = await Promise.all(WL_FLOATING_CARDS.map(card => loadWorkLogImg(card.src)));
 
   // Render matching Dark Obsidian 1080x1350 (4:5) PNG for Facebook / IG / Threads sharing
   const W = 1080, H = 1350;
@@ -1369,21 +1445,8 @@ function generateWorkLogCanvas() {
   const ctx = cv.getContext('2d');
   const cx = W / 2;
 
-  // 1. Deep Obsidian Canvas (#050507) + layered ambient ember halos
+  // 1. Deep Obsidian Canvas (#050507)
   ctx.fillStyle = '#050507';
-  ctx.fillRect(0, 0, W, H);
-
-  const glowTop = ctx.createRadialGradient(cx, 540, 40, cx, 540, 560);
-  glowTop.addColorStop(0, 'rgba(255, 75, 23, 0.30)');
-  glowTop.addColorStop(0.5, 'rgba(255, 46, 59, 0.11)');
-  glowTop.addColorStop(1, 'rgba(5, 5, 7, 0)');
-  ctx.fillStyle = glowTop;
-  ctx.fillRect(0, 0, W, H);
-
-  const glowBot = ctx.createRadialGradient(cx, 1220, 40, cx, 1220, 520);
-  glowBot.addColorStop(0, 'rgba(255, 46, 59, 0.16)');
-  glowBot.addColorStop(1, 'rgba(5, 5, 7, 0)');
-  ctx.fillStyle = glowBot;
   ctx.fillRect(0, 0, W, H);
 
   // 2. Subtle Architectural Grid (faded smoothly toward outer edges)
@@ -1403,6 +1466,62 @@ function generateWorkLogCanvas() {
   ctx.fillStyle = gridVig;
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
+
+  // 2b. Floating Atmospheric Viral Video Cover Cards (blurred, dimmed, tilted around perimeter)
+  WL_FLOATING_CARDS.forEach((card, idx) => {
+    const img = imgs[idx];
+    if (!img) return;
+    ctx.save();
+    ctx.translate(card.cx, card.cy);
+    ctx.rotate((card.rot * Math.PI) / 180);
+
+    // Drop shadow behind floating card
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+    ctx.shadowBlur = 42;
+    ctx.shadowOffsetY = 18;
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    ctx.fillStyle = 'rgba(10, 10, 14, 0.65)';
+    ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+    // Clipped blurred thumbnail
+    ctx.save();
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    ctx.clip();
+    ctx.globalAlpha = card.alpha;
+    try { ctx.filter = 'blur(3.2px) saturate(0.85) brightness(0.78)'; } catch (e) {}
+    ctx.drawImage(img, -card.w / 2 - 12, -card.h / 2 - 12, card.w + 24, card.h + 24);
+    try { ctx.filter = 'none'; } catch (e) {}
+    ctx.restore();
+
+    // Subtle warm ember rim border
+    roundRect(ctx, -card.w / 2, -card.h / 2, card.w, card.h, 26);
+    ctx.strokeStyle = 'rgba(255, 130, 80, 0.24)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Soft dark radial center scrim + layered ambient ember halos so hero text stays razor-sharp
+  const centerScrim = ctx.createRadialGradient(cx, 620, 90, cx, 620, 620);
+  centerScrim.addColorStop(0, 'rgba(5, 5, 7, 0.78)');
+  centerScrim.addColorStop(0.62, 'rgba(5, 5, 7, 0.32)');
+  centerScrim.addColorStop(1, 'rgba(5, 5, 7, 0.08)');
+  ctx.fillStyle = centerScrim;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowTop = ctx.createRadialGradient(cx, 580, 40, cx, 580, 560);
+  glowTop.addColorStop(0, 'rgba(255, 75, 23, 0.30)');
+  glowTop.addColorStop(0.5, 'rgba(255, 46, 59, 0.11)');
+  glowTop.addColorStop(1, 'rgba(5, 5, 7, 0)');
+  ctx.fillStyle = glowTop;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowBot = ctx.createRadialGradient(cx, 1220, 40, cx, 1220, 520);
+  glowBot.addColorStop(0, 'rgba(255, 46, 59, 0.16)');
+  glowBot.addColorStop(1, 'rgba(5, 5, 7, 0)');
+  ctx.fillStyle = glowBot;
+  ctx.fillRect(0, 0, W, H);
 
   // 3. Concentric Precision Orbital Rings behind Milestone Number
   ctx.save();
@@ -1481,12 +1600,12 @@ function generateWorkLogCanvas() {
   ctx.textAlign = 'left';
 
   WL_DATA_URL = cv.toDataURL('image/png');
-  cv.toBlob(b => { WL_BLOB = b; }, 'image/png');
+  await new Promise(res => cv.toBlob(b => { WL_BLOB = b; res(); }, 'image/png'));
 }
 
 function openWorkLog(isAuto = false) {
   document.getElementById('wl-modal').classList.add('open');
-  generateWorkLogCanvas();
+  WL_READY_PROMISE = generateWorkLogCanvas();
 }
 function closeWorkLog() {
   document.getElementById('wl-modal').classList.remove('open');
@@ -1497,6 +1616,7 @@ function getWorkLogCaption() {
 }
 
 async function shareWorkLog() {
+  if (WL_READY_PROMISE) await WL_READY_PROMISE;
   const cap = getWorkLogCaption();
   // Auto-copy caption so user can immediately paste on Facebook / IG if native share drops text
   try { if (navigator.clipboard) await navigator.clipboard.writeText(cap); } catch (e) {}
@@ -1514,7 +1634,8 @@ async function shareWorkLog() {
   downloadWorkLog();
 }
 
-function downloadWorkLog() {
+async function downloadWorkLog() {
+  if (WL_READY_PROMISE) await WL_READY_PROMISE;
   if (!WL_DATA_URL) return;
   const a = document.createElement('a');
   const d = new Date().toISOString().slice(0, 10);
