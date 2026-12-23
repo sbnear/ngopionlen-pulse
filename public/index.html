@@ -161,6 +161,23 @@
     font-size: 12px; color: var(--ink-soft); margin-top: 8px; font-weight: 500;
   }
   .gauge-sub strong { color: #FFFFFF; font-weight: 700; }
+  .tier-row {
+    display: flex; justify-content: center; gap: 6px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .tier-chip {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
+    padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.03); color: var(--muted);
+  }
+  .tier-chip.done {
+    color: #34D399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.09);
+  }
+  .tier-chip.curr {
+    color: #FFFFFF; border-color: rgba(255, 75, 23, 0.55);
+    background: linear-gradient(135deg, rgba(255, 46, 59, 0.3), rgba(255, 87, 26, 0.22));
+    box-shadow: 0 0 12px rgba(255, 46, 59, 0.25);
+  }
 
   /* =========================================================
      2x2 OBSIDIAN BENTO KPI GRID (Inspired by Ref #4: Journaling)
@@ -700,9 +717,34 @@ function contentCardHtml(item) {
 }
 
 function renderHeroGauge(totViews, totKlik, bestHook, viralCnt) {
-  const TARGET = 150000;
-  const pct = Math.min(100, Math.round((totViews / TARGET) * 100));
+  // Dynamic auto-leveling milestone ladder (never gets stuck at 100%!)
+  const TIERS = [
+    { val: 50000,   lbl: '50K' },
+    { val: 100000,  lbl: '100K' },
+    { val: 150000,  lbl: '150K' },
+    { val: 250000,  lbl: '250K' },
+    { val: 500000,  lbl: '500K' },
+    { val: 1000000, lbl: '1M' },
+    { val: 2500000, lbl: '2.5M' },
+    { val: 5000000, lbl: '5M' },
+    { val: 10000000,lbl: '10M' }
+  ];
+  let idx = TIERS.findIndex(t => totViews < t.val);
+  if (idx === -1) idx = TIERS.length - 1;
+  const curTier = TIERS[idx];
+  const prevVal = idx > 0 ? TIERS[idx - 1].val : 0;
+  const TARGET = curTier.val;
+  const pct = Math.min(100, Math.max(2, Math.round((totViews / TARGET) * 100)));
   const rem = Math.max(0, TARGET - totViews);
+
+  // Show 4-chip milestone ladder window (previous unlocked + current target + next 2)
+  const startChip = Math.max(0, Math.min(idx - 1, TIERS.length - 4));
+  const chipsHtml = TIERS.slice(startChip, startChip + 4).map((t, k) => {
+    const absIdx = startChip + k;
+    if (totViews >= t.val) return `<span class="tier-chip done">✓ ${t.lbl}</span>`;
+    if (absIdx === idx) return `<span class="tier-chip curr">TARGET ${t.lbl}</span>`;
+    return `<span class="tier-chip">${t.lbl}</span>`;
+  }).join('');
 
   // Semi-circle arc geometry: center (150, 138), radius 110, angle PI -> 0
   const cx = 150, cy = 138, r = 110;
@@ -716,12 +758,12 @@ function renderHeroGauge(totViews, totKlik, bestHook, viralCnt) {
     <div class="gauge-card">
       <div class="gauge-top">
         <div>
-          <div class="g-stat-lbl">Total Tayangan</div>
+          <div class="g-stat-lbl">Total Tayangan · Level ${idx + 1}</div>
           <div class="g-stat-val">${fmt(totViews)}</div>
         </div>
         <div class="g-stat-right">
-          <div class="g-stat-lbl">Menuju 150K</div>
-          <div class="g-stat-val">${rem > 0 ? fmt(rem) : 'Tercapai!'}</div>
+          <div class="g-stat-lbl">Menuju ${curTier.lbl}</div>
+          <div class="g-stat-val">${rem > 0 ? '-' + fmt(rem) : 'MAX!'}</div>
         </div>
       </div>
       <div class="gauge-viz">
@@ -748,6 +790,7 @@ function renderHeroGauge(totViews, totKlik, bestHook, viralCnt) {
         <div class="gauge-center">
           <div class="gauge-pct">${pct}%</div>
           <div class="gauge-sub">Hook terbaik <strong>${bestHook ? bestHook + '%' : '-'}</strong> &bull; <strong>${fmt(totKlik)}</strong> klik Shopee</div>
+          <div class="tier-row">${chipsHtml}</div>
         </div>
       </div>
     </div>
