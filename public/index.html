@@ -158,7 +158,7 @@
     100% { opacity: 1; transform: scale(1); }
   }
   .wl-sub-lbl {
-    font-size: 22px; font-weight: 800; color: #FF7847; margin-top: 8px; letter-spacing: 0.2px;
+    font-size: 15px; font-weight: 900; color: #FF7847; margin-top: 12px; letter-spacing: 3.5px; text-transform: uppercase;
   }
   .wl-exact {
     font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 8px; letter-spacing: 0.6px;
@@ -756,7 +756,7 @@
 
   <div class="wl-stage">
     <div class="wl-big-num" id="wl-num">150K</div>
-    <div class="wl-sub-lbl">tayangan organik</div>
+    <div class="wl-sub-lbl">REACH MILESTONE</div>
     <div class="wl-exact" id="wl-exact">23 Des 2026</div>
   </div>
 
@@ -1356,8 +1356,8 @@ function generateWorkLogCanvas() {
   ctx.fillText(tier.lbl, cx, 640);
 
   ctx.fillStyle = '#FF7847';
-  ctx.font = '800 54px system-ui, -apple-system, sans-serif';
-  ctx.fillText('tayangan organik', cx, 735);
+  ctx.font = '900 34px ui-monospace, monospace';
+  ctx.fillText('R E A C H   M I L E S T O N E', cx, 735);
 
   if (daysText) {
     ctx.fillStyle = '#E5E7EB';
@@ -1384,10 +1384,9 @@ function closeWorkLog() {
 
 function getWorkLogCaption() {
   const c = STATE.content || [];
-  const totViews = c.reduce((s, x) => s + x.tayangan, 0);
   const days = getMilestoneDays(c, WL_UNLOCKED.val);
   const dur = days ? ` dalam ${days} hari` : '';
-  return `WorkLog hari ini: resmi tembus milestone ${WL_UNLOCKED.lbl}${dur} (${fmt(totViews)} tayangan organik). Lanjut ke target berikutnya.`;
+  return `WorkLog — ${WL_UNLOCKED.lbl} Reach Milestone unlocked${dur}. Konsisten riset, eksekusi, dan perbaiki tiap hari.`;
 }
 
 async function shareWorkLog() {
