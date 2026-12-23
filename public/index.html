@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050507" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="NgopiOnlen Pulse" />
+<link rel="icon" type="image/png" href="/icon-512.png" />
+<link rel="apple-touch-icon" href="/icon-512.png" />
+<link rel="manifest" href="/manifest.json" />
+<title>NgopiOnlen Pulse — Analytics</title>
+<style>
+  :root {
+    --bg: #050507;
+    --surface: #0E0E12;
+    --card: #121216;
+    --card-2: #17171C;
+    --ink: #F8FAFC;
+    --ink-soft: #CBD5E1;
+    --muted: #7C8292;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-red: rgba(255, 59, 68, 0.28);
+    --crimson: #FF2E3B;
+    --coral: #FF4D6D;
+    --ember: #FF571A;
+    --rose-soft: rgba(255, 77, 109, 0.14);
+    --green: #34D399;
+    --amber: #FBBF24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 35% at 50% -8%, rgba(220, 28, 42, 0.22), transparent 65%),
+      radial-gradient(ellipse 60% 25% at 85% 95%, rgba(255, 87, 26, 0.12), transparent 70%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.45;
+    padding-bottom: 98px;
+    min-height: 100vh;
+  }
+
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+  /* Sticky Obsidian Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(5, 5, 7, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 16px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .brand-wrap h1 {
+    font-size: 21px; font-weight: 700; letter-spacing: -0.5px; color: #FFFFFF;
+    display: flex; align-items: baseline; gap: 5px;
+  }
+  .brand-wrap h1 em {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic; font-weight: 400;
+    background: linear-gradient(135deg, #FFFFFF 20%, #FF6B78 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line);
+    font-size: 10.5px; font-weight: 600; color: var(--ink-soft);
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--crimson); box-shadow: 0 0 8px var(--crimson);
+    display: inline-block; animation: pulseDot 2.2s infinite;
+  }
+  .dot.snap { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .top-actions { display: flex; gap: 7px; }
+  .btn-icon {
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05);
+    color: var(--ink); font-size: 11.5px; font-weight: 700;
+    padding: 7px 11px; border-radius: 999px; text-decoration: none;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  }
+  .btn-icon:active { transform: scale(0.95); background: rgba(255, 46, 59, 0.18); border-color: var(--line-red); }
+
+  .main { padding: 14px 16px; }
+
+  .notice {
+    background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3);
+    color: #FDE68A; font-size: 12px; padding: 10px 12px; border-radius: 14px;
+    margin-bottom: 14px; display: none; line-height: 1.4;
+  }
+
+  /* Section Headers */
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 22px 0 11px 0;
+  }
+  .sec-head:first-child { margin-top: 2px; }
+  .sec-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .sec-badge {
+    font-size: 10.5px; font-weight: 700; color: var(--coral);
+    background: rgba(255, 77, 109, 0.12); border: 1px solid rgba(255, 77, 109, 0.22);
+    padding: 2px 9px; border-radius: 999px;
+  }
+
+  /* =========================================================
+     HERO ARC GAUGE CARD (Inspired by Ref #2: 92% Crimson Arc)
+     ========================================================= */
+  .gauge-card {
+    position: relative; overflow: hidden;
+    background:
+      linear-gradient(180deg, rgba(255, 36, 48, 0.10) 0%, rgba(12, 12, 16, 0.96) 55%, #0B0B0E 100%);
+    border: 1px solid rgba(255, 65, 75, 0.32);
+    border-radius: 22px;
+    padding: 16px 18px 18px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 34, 48, 0.14);
+  }
+  .gauge-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 50, 60, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 50, 60, 0.055) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.05));
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.05));
+  }
+  .gauge-top {
+    position: relative; z-index: 2;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .g-stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .g-stat-val { font-size: 17px; font-weight: 800; color: #FFCDD2; margin-top: 2px; letter-spacing: -0.3px; }
+  .g-stat-right { text-align: right; }
+
+  .gauge-viz { position: relative; z-index: 2; margin-top: 10px; text-align: center; }
+  .gauge-svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+  .gauge-center {
+    margin-top: -66px; position: relative; z-index: 3;
+  }
+  .gauge-pct {
+    font-size: 46px; font-weight: 800; letter-spacing: -2px; line-height: 1;
+    color: #FFFFFF; text-shadow: 0 0 24px rgba(255, 46, 59, 0.35);
+  }
+  .gauge-sub {
+    font-size: 12px; color: var(--ink-soft); margin-top: 8px; font-weight: 500;
+  }
+  .gauge-sub strong { color: #FFFFFF; font-weight: 700; }
+
+  /* =========================================================
+     2x2 OBSIDIAN BENTO KPI GRID (Inspired by Ref #4: Journaling)
+     ========================================================= */
+  .bento-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 11px;
+    margin-top: 12px;
+  }
+  .bento {
+    background: radial-gradient(circle at 50% 60%, #09090B 0%, #15151A 100%);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 15px 15px 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 122px;
+    position: relative; overflow: hidden;
+  }
+  .bento-head {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: #E2E8F0;
+  }
+  .bento-head svg { width: 14px; height: 14px; color: var(--ink-soft); flex-shrink: 0; }
+  .bento-num {
+    font-size: 34px; font-weight: 800; letter-spacing: -1.4px; line-height: 1.05;
+    color: var(--coral);
+    margin: 10px 0 6px;
+    text-shadow: 0 0 22px rgba(255, 77, 109, 0.25);
+  }
+  .bento-foot { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .bento-bar-bg {
+    height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1);
+    overflow: hidden; margin-top: 8px;
+  }
+  .bento-bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #FF2E3B, #FF6B81);
+    box-shadow: 0 0 12px rgba(255, 46, 59, 0.6);
+  }
+
+  /* =========================================================
+     CRIMSON GLASS PLATFORM CARDS (Inspired by Ref #1: Finance)
+     ========================================================= */
+  .plat-list { display: flex; flex-direction: column; gap: 10px; }
+  .plat-glass {
+    position: relative; overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 68, 78, 0.28);
+    background:
+      radial-gradient(ellipse 85% 70% at 50% 42%, rgba(255, 58, 36, 0.42), rgba(75, 10, 14, 0.55) 55%, rgba(16, 10, 12, 0.96) 100%);
+    padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  }
+  .plat-glass::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 120, 90, 0.45), transparent);
+    pointer-events: none;
+  }
+  .plat-glass.subtle {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: linear-gradient(135deg, #16161B 0%, #0E0E12 100%);
+  }
+  .plat-glass.subtle::after { display: none; }
+
+  .pg-left { position: relative; z-index: 2; }
+  .pg-name { font-size: 16px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.2px; }
+  .pg-sub { font-size: 11.5px; color: rgba(255, 224, 224, 0.72); margin-top: 5px; font-weight: 500; }
+  .plat-glass.subtle .pg-sub { color: var(--muted); }
+
+  .pg-right { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; }
+  .pg-nums { text-align: right; }
+  .pg-views { font-size: 19px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.5px; }
+  .pg-extra { font-size: 11px; color: #FFA8A8; font-weight: 700; margin-top: 2px; }
+  .plat-glass.subtle .pg-extra { color: var(--muted); }
+
+  .pg-icon-box {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(255, 46, 59, 0.16);
+    border: 1px solid rgba(255, 90, 95, 0.45);
+    box-shadow: 0 0 16px rgba(255, 46, 59, 0.25);
+    display: flex; align-items: center; justify-content: center;
+    color: #FFE4E6; font-size: 12px; font-weight: 800;
+  }
+  .plat-glass.subtle .pg-icon-box {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: none; color: var(--ink-soft);
+  }
+
+  /* =========================================================
+     CONTENT CARDS (Obsidian Matte + Crimson Signals)
+     ========================================================= */
+  .pills { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0; border: 1px solid var(--line); background: var(--card);
+    color: var(--muted); font-size: 12px; font-weight: 700;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill.active {
+    background: linear-gradient(135deg, var(--crimson), var(--ember));
+    color: #FFFFFF; border-color: transparent;
+    box-shadow: 0 0 18px rgba(255, 46, 59, 0.4);
+  }
+
+  .search {
+    width: 100%; border: 1px solid var(--line); background: var(--card);
+    border-radius: 14px; padding: 11px 14px; font-size: 13px; margin-bottom: 11px;
+    color: var(--ink); outline: none;
+  }
+  .search:focus { border-color: var(--line-red); box-shadow: 0 0 0 3px rgba(255, 46, 59, 0.12); }
+  .search::placeholder { color: var(--muted); }
+
+  .c-list { display: flex; flex-direction: column; gap: 11px; }
+  .c-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 15px;
+    position: relative; overflow: hidden;
+  }
+  .c-card.winner {
+    border-color: rgba(255, 58, 70, 0.34);
+    background: linear-gradient(180deg, rgba(255, 46, 59, 0.08) 0%, #121216 42%);
+  }
+  .c-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .c-tags { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .plat-tag {
+    font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    letter-spacing: 0.3px;
+  }
+  .p-fb { background: rgba(56, 189, 248, 0.14); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.25); }
+  .p-ig { background: rgba(244, 114, 182, 0.14); color: #F9A8D4; border: 1px solid rgba(244, 114, 182, 0.25); }
+  .p-tt { background: rgba(255, 255, 255, 0.08); color: #E2E8F0; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .c-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+  .st-badge { font-size: 9.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.5px; }
+  .st-win { background: rgba(255, 46, 59, 0.2); color: #FF8A93; border: 1px solid rgba(255, 46, 59, 0.4); }
+  .st-pot { background: rgba(251, 191, 36, 0.16); color: #FDE68A; border: 1px solid rgba(251, 191, 36, 0.3); }
+  .st-eva { background: rgba(255, 255, 255, 0.06); color: #94A3B8; border: 1px solid rgba(255, 255, 255, 0.12); }
+  .st-sch { background: rgba(255, 255, 255, 0.04); color: var(--muted); border: 1px solid var(--line); }
+
+  .c-title { font-size: 15.5px; font-weight: 700; color: #FFFFFF; line-height: 1.32; }
+  .c-cat { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .c-hook {
+    margin-top: 9px; font-size: 12px; color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 2.5px solid var(--crimson);
+    padding: 7px 10px; border-radius: 0 10px 10px 0;
+  }
+  .c-metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-top: 11px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .cm { text-align: center; }
+  .cm-v { font-size: 14.5px; font-weight: 800; color: #FFFFFF; }
+  .cm-v.hot { color: var(--coral); }
+  .cm-l { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .c-note {
+    margin-top: 10px; font-size: 11.5px; color: var(--muted);
+    padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.09);
+  }
+
+  /* =========================================================
+     ACTIVITY HEATMAP CARD (Inspired by Ref #4: Crimson Grid)
+     ========================================================= */
+  .heatmap-card {
+    background: linear-gradient(180deg, #240910 0%, #16070B 100%);
+    border: 1px solid rgba(255, 77, 109, 0.22);
+    border-radius: 22px;
+    padding: 15px 15px 13px;
+    margin-bottom: 14px;
+  }
+  .hm-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px;
+  }
+  .hm-cell {
+    aspect-ratio: 1; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.28);
+    transition: transform 0.15s;
+  }
+  .hm-cell.l1 { background: rgba(255, 77, 109, 0.26); color: rgba(255,255,255,0.65); }
+  .hm-cell.l2 { background: rgba(255, 77, 109, 0.52); color: #FFFFFF; }
+  .hm-cell.l3 { background: #FF4D6D; color: #FFFFFF; box-shadow: 0 0 10px rgba(255, 77, 109, 0.45); }
+  .hm-cell.l4 { background: #FF9EB0; color: #240910; font-weight: 900; box-shadow: 0 0 14px rgba(255, 158, 176, 0.65); }
+  .hm-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; font-size: 11px; color: rgba(255, 224, 230, 0.8); font-weight: 600;
+  }
+  .hm-legend { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .hm-dot { width: 9px; height: 9px; border-radius: 3px; }
+
+  /* =========================================================
+     STRAVA EMBER AREA CHART CARD (Inspired by Ref #3)
+     ========================================================= */
+  .strava-card {
+    background: linear-gradient(180deg, #131110 0%, #0C0A09 100%);
+    border: 1px solid rgba(255, 87, 26, 0.28);
+    border-radius: 22px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 87, 26, 0.1);
+  }
+  .strava-body { padding: 18px 16px 8px; }
+  .strava-kicker {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 1.6px;
+    text-transform: uppercase; color: #A8A29E;
+  }
+  .strava-big {
+    font-size: 40px; font-weight: 800; letter-spacing: -1.6px; line-height: 1.05;
+    color: #FFFFFF; margin-top: 4px; margin-bottom: 6px;
+  }
+  .strava-ribbon {
+    background: linear-gradient(90deg, #E84910, #FF6422, #D93B08);
+    color: #160904; font-size: 10px; font-weight: 900; letter-spacing: 1.4px;
+    text-transform: uppercase; padding: 7px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .trend-row {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 11px 14px; display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .trend-row.peak {
+    border-color: rgba(255, 87, 26, 0.45);
+    background: linear-gradient(90deg, rgba(255, 87, 26, 0.12), #121216);
+  }
+  .tr-date { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: #FFFFFF; }
+  .tr-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tr-val { font-size: 16px; font-weight: 800; text-align: right; color: #FFFFFF; }
+  .tr-val.peak { color: #FF7847; }
+
+  /* Category Cards */
+  .cat-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 15px; margin-bottom: 10px;
+  }
+  .cat-bar-bg { height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .cat-bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #FF2E3B, #FF6B2B);
+    box-shadow: 0 0 12px rgba(255, 58, 48, 0.5);
+  }
+
+  /* Floating Dark Glass Bottom Nav */
+  .bnav {
+    position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 50;
+    max-width: 456px; margin: 0 auto;
+    background: rgba(16, 16, 20, 0.86);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 22px;
+    padding: 7px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+  }
+  .bnav-in {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+  }
+  .nb {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 9.5px; font-weight: 700; padding: 8px 2px; border-radius: 15px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: all 0.15s;
+  }
+  .nb.active {
+    color: #FFFFFF;
+    background: linear-gradient(135deg, rgba(255, 46, 59, 0.28), rgba(255, 87, 26, 0.2));
+    box-shadow: inset 0 0 0 1px rgba(255, 77, 109, 0.35);
+  }
+  .nb.active svg { color: #FF5C6C; }
+  .nb svg { width: 19px; height: 19px; }
+
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Fullscreen Splash Screen with NgopiOnlen Jelly SVG Animation */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #120F10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px;
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s;
+  }
+  #splash.hide {
+    opacity: 0; transform: scale(1.03); visibility: hidden; pointer-events: none;
+  }
+  #lg { width: min(92vw, 380px); height: auto; display: block; overflow: visible; }
+  #lg * { animation-duration: 3.6s; animation-iteration-count: 1; animation-fill-mode: forwards; animation-timing-function: ease-in-out; }
+  #ic { animation-name: ic; }
+  #w1 { animation-name: w1; }
+  #w2 { animation-name: w2; }
+  #w3 { animation-name: w3; }
+  #br { animation-name: br; transform-box: fill-box; transform-origin: center; }
+  .wd { transform-box: fill-box; transform-origin: left center; }
+  #a { animation-name: ja; }
+  #b { animation-name: jb; }
+  @keyframes ic { 0%, 34% { transform: translateX(165px); } 41% { transform: translateX(-9px); } 45% { transform: translateX(4px); } 49%, 100% { transform: none; } }
+  @keyframes w1 { 0%, 4% { opacity: .18; } 7%, 100% { opacity: 1; } }
+  @keyframes w2 { 0%, 9% { opacity: .18; } 12%, 24% { opacity: 1; } 26%, 29% { opacity: .18; } 32%, 100% { opacity: 1; } }
+  @keyframes w3 { 0%, 14% { opacity: .18; } 17%, 20% { opacity: 1; } 22%, 33% { opacity: .18; } 36%, 100% { opacity: 1; } }
+  @keyframes br { 0%, 38% { transform: scaleY(0); } 44% { transform: scaleY(1.12); } 48% { transform: scaleY(.96); } 52%, 100% { transform: none; } }
+  @keyframes ja { 0%, 43% { opacity: 0; transform: translateX(-380px) skewX(0) scale(1.2,.85); } 43.1% { opacity: 1; } 51% { transform: translateX(12px) skewX(-13deg) scale(1.07,.92); } 56% { transform: translateX(-5px) skewX(8deg) scale(.95,1.06); } 61% { transform: translateX(3px) skewX(-4deg) scale(1.02,.98); } 66% { transform: skewX(2deg) scale(.99,1.01); } 71%, 100% { opacity: 1; transform: none; } }
+  @keyframes jb { 0%, 49% { opacity: 0; transform: translateX(-380px) skewX(0) scale(1.2,.85); } 49.1% { opacity: 1; } 57% { transform: translateX(12px) skewX(-13deg) scale(1.07,.92); } 62% { transform: translateX(-5px) skewX(8deg) scale(.95,1.06); } 67% { transform: translateX(3px) skewX(-4deg) scale(1.02,.98); } 72% { transform: skewX(2deg) scale(.99,1.01); } 77%, 100% { opacity: 1; transform: none; } }
+  .splash-tag {
+    position: absolute; bottom: calc(28px + env(safe-area-inset-bottom));
+    font-size: 10px; font-weight: 700; letter-spacing: 2.2px;
+    text-transform: uppercase; color: rgba(248, 242, 232, 0.36);
+  }
+</style>
+</head>
+<body>
+<div id="splash" aria-label="NgopiOnlen Loading">
+  <svg id="lg" viewBox="0 0 680 360" role="img" aria-label="Ngopi Onlen">
+    <defs><clipPath id="cp"><rect x="309" y="0" width="371" height="360"></rect></clipPath></defs>
+    <g clip-path="url(#cp)" fill="#F8F2E8" fill-rule="evenodd">
+      <g transform="translate(324 92)"><g id="a" class="wd">
+        <path d="M0 0H25L42 45V0H64V84H40L22 36V84H0Z"></path>
+        <path transform="translate(67 0)" d="M62 30H40V26C40 20 38 16 31.5 16C25 16 23 20 23 26V58C23 64 25 68 31.5 68C38 68 40 64 40 58V53H32V39H62V84H48L46 76C42 82 36 85 27 85C9 85 0 74 0 54V30C0 10 10 -1 31 -1C52 -1 62 9 62 28Z"></path>
+        <path transform="translate(132 0)" d="M32 -1C54 -1 64 10 64 30V54C64 74 54 85 32 85C10 85 0 74 0 54V30C0 10 10 -1 32 -1ZM32 16C25 16 23 20 23 26V58C23 64 25 68 32 68C39 68 41 64 41 58V26C41 20 39 16 32 16Z"></path>
+        <path transform="translate(199 0)" d="M0 0H34C52 0 61 9 61 28C61 47 52 56 34 56H22V84H0ZM22 17V40H30C36 40 39 36 39 28.5C39 21 36 17 30 17Z"></path>
+        <path transform="translate(263 0)" d="M0 0H22V84H0Z"></path>
+      </g></g>
+      <g transform="translate(324 184)"><g id="b" class="wd">
+        <path d="M30 -1C51 -1 60 10 60 30V54C60 74 51 85 30 85C9 85 0 74 0 54V30C0 10 9 -1 30 -1ZM30 16C24 16 22 20 22 26V58C22 64 24 68 30 68C36 68 38 64 38 58V26C38 20 36 16 30 16Z"></path>
+        <path transform="translate(63 0)" d="M0 0H24L39 45V0H60V84H37L21 36V84H0Z"></path>
+        <path transform="translate(126 0)" d="M0 0H22V67H46V84H0Z"></path>
+        <path transform="translate(175 0)" d="M0 0H46V17H22V33H43V50H22V67H47V84H0Z"></path>
+        <path transform="translate(225 0)" d="M0 0H24L39 45V0H60V84H37L21 36V84H0Z"></path>
+      </g></g>
+    </g>
+    <rect id="br" x="294" y="92" width="15" height="176" fill="#FF4B17"></rect>
+    <g id="ic" fill="none" stroke="#FF4B17" stroke-linecap="round">
+      <path d="M234 160H254Q271.5 160 271.5 177.5V186.5Q271.5 204 254 204H234" stroke-width="15" stroke-linecap="butt"></path>
+      <circle cx="159" cy="180" r="79.5" stroke-width="17"></circle>
+      <circle cx="159" cy="215" r="11" fill="#FF4B17" stroke="none"></circle>
+      <path id="w1" d="M140.9 194.9A27 27 0 0 1 177.1 194.9" stroke-width="14"></path>
+      <path id="w2" d="M125.5 177.8A50 50 0 0 1 192.5 177.8" stroke-width="14"></path>
+      <path id="w3" d="M110.2 160.8A73 73 0 0 1 207.8 160.8" stroke-width="14"></path>
+    </g>
+  </svg>
+  <div class="splash-tag">Pulse &bull; Unofficial Release</div>
+</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <h1>NgopiOnlen <em>Pulse</em></h1>
+      <div class="sync-pill"><span class="dot" id="sync-dot"></span><span id="sync-txt">Memuat data...</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-icon" id="btn-refresh" onclick="loadData()">↻ Sync</button>
+      <a class="btn-icon" href="https://docs.google.com/spreadsheets/d/1rHCiLmKoSoOj1YBmWTeebI3hEp4J6YE72zJoP7dAf0M/edit" target="_blank">Sheet ↗</a>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="notice" id="snap-notice">
+      <strong>Mode Snapshot:</strong> Ubah akses Google Sheet ke <em>"Siapa saja yang memiliki link &rarr; Viewer"</em> lalu tekan <strong>Sync</strong> untuk live data.
+    </div>
+
+    <!-- VIEW 1: RINGKASAN -->
+    <section class="view active" id="v-home">
+      <div id="hero-gauge"></div>
+      <div class="bento-grid" id="kpi-grid"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Performa per Platform</div>
+        <span class="sec-badge">Terpisah</span>
+      </div>
+      <div class="plat-list" id="plat-list"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Top Konten Pemenang</div>
+        <span class="sec-badge">&ge; 1K Views</span>
+      </div>
+      <div class="c-list" id="top-winners"></div>
+    </section>
+
+    <!-- VIEW 2: KONTEN -->
+    <section class="view" id="v-content">
+      <input class="search" id="q-search" type="search" placeholder="Cari judul, kategori, atau hook..." oninput="renderContent()" />
+      <div class="pills" id="plat-pills">
+        <button class="pill active" onclick="setPlat('ALL', this)">Semua</button>
+        <button class="pill" onclick="setPlat('Facebook', this)">Facebook</button>
+        <button class="pill" onclick="setPlat('Instagram', this)">Instagram</button>
+        <button class="pill" onclick="setPlat('TikTok', this)">TikTok</button>
+      </div>
+      <div class="c-list" id="content-list"></div>
+    </section>
+
+    <!-- VIEW 3: TREN FB -->
+    <section class="view" id="v-trend">
+      <div class="sec-head">
+        <div class="sec-title">Ritme Tayangan Desember</div>
+        <span class="sec-badge">Heatmap</span>
+      </div>
+      <div class="heatmap-card" id="tr-heatmap"></div>
+
+      <div class="strava-card">
+        <div class="strava-body">
+          <div class="strava-kicker">TOTAL TAYANGAN HARIAN FB</div>
+          <div class="strava-big" id="tr-total">0</div>
+          <div id="tr-svg"></div>
+        </div>
+        <div class="strava-ribbon">
+          <span>NGOPI ONLEN &bull; META SUITE</span>
+          <span id="tr-peak-tag">PEAK DAY</span>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-title">Log Harian Aktif</div>
+        <span class="sec-badge">Terbaru</span>
+      </div>
+      <div id="tr-list"></div>
+    </section>
+
+    <!-- VIEW 4: KATEGORI -->
+    <section class="view" id="v-cat">
+      <div class="sec-head">
+        <div class="sec-title">Peringkat Kategori Gacor</div>
+        <span class="sec-badge">By Views</span>
+      </div>
+      <div id="cat-list"></div>
+    </section>
+
+    <!-- VIEW 5: SHOPEE AFFILIATE -->
+    <section class="view" id="v-aff">
+      <div class="sec-head">
+        <div class="sec-title">Ringkasan Shopee Affiliate</div>
+        <span class="sec-badge">Live Sheet</span>
+      </div>
+      <div class="bento-grid" id="aff-kpi"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Konten Penghasil Order</div>
+        <span class="sec-badge">By Konten</span>
+      </div>
+      <div class="plat-list" id="aff-by-content"></div>
+
+      <div class="sec-head">
+        <div class="sec-title">Daftar Barang Terjual</div>
+        <span class="sec-badge" id="aff-count-badge">0 Order</span>
+      </div>
+      <div class="c-list" id="aff-list"></div>
+    </section>
+  </main>
+
+  <nav class="bnav">
+    <div class="bnav-in">
+      <button class="nb active" onclick="switchTab('home', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Ringkasan
+      </button>
+      <button class="nb" onclick="switchTab('content', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
+        Konten
+      </button>
+      <button class="nb" onclick="switchTab('trend', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 7 21 7 21 13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Tren FB
+      </button>
+      <button class="nb" onclick="switchTab('aff', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Affiliate
+      </button>
+      <button class="nb" onclick="switchTab('cat', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4" stroke-linecap="round"/></svg>
+        Kategori
+      </button>
+    </div>
+  </nav>
+</div>
+
+<script>
+let STATE = { content: [], trend: [], affiliate: [], platFilter: 'ALL' };
+const fmt = n => new Intl.NumberFormat('id-ID').format(Math.round(n || 0));
+const fmtRp = n => 'Rp' + fmt(n);
+const fmtShort = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' rb' : String(Math.round(n || 0));
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('v-' + id).classList.add('active');
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setPlat(p, btn) {
+  STATE.platFilter = p;
+  document.querySelectorAll('#plat-pills .pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderContent();
+}
+
+function platClass(p) {
+  if (/facebook/i.test(p)) return 'p-fb';
+  if (/instagram/i.test(p)) return 'p-ig';
+  return 'p-tt';
+}
+
+function statusMeta(item) {
+  const st = (item.status || '').toUpperCase();
+  if (st.includes('VIRAL') || item.tayangan >= 10000) return ['st-win', 'VIRAL / WINNER', true];
+  if (st.includes('POTENSIAL') || item.tayangan >= 1000) return ['st-pot', 'POTENSIAL', false];
+  if (item.tayangan === 0) return ['st-sch', 'TERJADWAL', false];
+  return ['st-eva', 'EVALUASI', false];
+}
+
+function contentCardHtml(item) {
+  const [stCls, stTxt, isWin] = statusMeta(item);
+  const saveRate = item.tayangan > 0 ? ((item.save / item.tayangan) * 100).toFixed(2) + '%' : '-';
+  const ctr = item.tayangan > 0 && item.klik > 0 ? ((item.klik / item.tayangan) * 100).toFixed(2) + '%' : '-';
+  return `
+    <div class="c-card ${isWin ? 'winner' : ''}">
+      <div class="c-top">
+        <div class="c-tags">
+          <span class="plat-tag ${platClass(item.platform)}">${item.platform}</span>
+          <span class="c-code">${item.kode}${item.jam ? ' • ' + item.jam : ''}</span>
+        </div>
+        <span class="st-badge ${stCls}">${stTxt}</span>
+      </div>
+      <div class="c-title">${item.judul}</div>
+      <div class="c-cat">${item.kategori} &bull; ${item.durasi}s &bull; ${item.tanggal}</div>
+      ${item.hook ? `<div class="c-hook"><strong style="color:#fff">Hook 3s:</strong> ${item.hook}</div>` : ''}
+      <div class="c-metrics">
+        <div class="cm"><div class="cm-v ${item.tayangan >= 10000 ? 'hot' : ''}">${fmt(item.tayangan)}</div><div class="cm-l">Tayangan</div></div>
+        <div class="cm"><div class="cm-v">${item.hookRate ? item.hookRate + '%' : (item.avgWatch ? item.avgWatch + 's' : '-')}</div><div class="cm-l">${item.hookRate ? 'Hook Rate' : 'Avg Watch'}</div></div>
+        <div class="cm"><div class="cm-v">${fmt(item.save)}</div><div class="cm-l">Save (${saveRate})</div></div>
+        <div class="cm"><div class="cm-v ${item.klik > 0 ? 'hot' : ''}">${fmt(item.klik)}</div><div class="cm-l">Klik (${ctr})</div></div>
+      </div>
+      ${item.catatan ? `<div class="c-note">${item.catatan}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderHeroGauge(totViews, totKlik, bestHook, viralCnt) {
+  const TARGET = 150000;
+  const pct = Math.min(100, Math.round((totViews / TARGET) * 100));
+  const rem = Math.max(0, TARGET - totViews);
+
+  // Semi-circle arc geometry: center (150, 138), radius 110, angle PI -> 0
+  const cx = 150, cy = 138, r = 110;
+  const arcLen = Math.PI * r; // ~345.575
+  const dashOffset = arcLen * (1 - pct / 100);
+  const theta = Math.PI * (1 - pct / 100);
+  const kx = cx + r * Math.cos(theta);
+  const ky = cy - r * Math.sin(theta);
+
+  document.getElementById('hero-gauge').innerHTML = `
+    <div class="gauge-card">
+      <div class="gauge-top">
+        <div>
+          <div class="g-stat-lbl">Total Tayangan</div>
+          <div class="g-stat-val">${fmt(totViews)}</div>
+        </div>
+        <div class="g-stat-right">
+          <div class="g-stat-lbl">Menuju 150K</div>
+          <div class="g-stat-val">${rem > 0 ? fmt(rem) : 'Tercapai!'}</div>
+        </div>
+      </div>
+      <div class="gauge-viz">
+        <svg class="gauge-svg" viewBox="0 0 300 162">
+          <defs>
+            <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FF1E2D"/>
+              <stop offset="55%" stop-color="#FF3B30"/>
+              <stop offset="100%" stop-color="#FF6A3D"/>
+            </linearGradient>
+            <filter id="arcGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="380" height="242">
+              <feGaussianBlur stdDeviation="6" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Track -->
+          <path d="M 40 138 A 110 110 0 0 1 260 138" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="16" stroke-linecap="round"/>
+          <!-- Active glowing arc -->
+          <path d="M 40 138 A 110 110 0 0 1 260 138" fill="none" stroke="url(#arcGrad)" stroke-width="16" stroke-linecap="round"
+            stroke-dasharray="${arcLen.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" filter="url(#arcGlow)"/>
+          <!-- Glowing knob -->
+          <circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="11" fill="#14080A" stroke="#FF5A5F" stroke-width="3.5" filter="url(#arcGlow)"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-pct">${pct}%</div>
+          <div class="gauge-sub">Hook terbaik <strong>${bestHook ? bestHook + '%' : '-'}</strong> &bull; <strong>${fmt(totKlik)}</strong> klik Shopee</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  const c = STATE.content;
+  const totViews = c.reduce((s, x) => s + x.tayangan, 0);
+  const totSave  = c.reduce((s, x) => s + x.save, 0);
+  const totKlik  = c.reduce((s, x) => s + x.klik, 0);
+  const totFol   = c.reduce((s, x) => s + x.pengikut, 0);
+  const viralCnt = c.filter(x => x.tayangan >= 10000).length;
+  const bestHook = Math.max(0, ...c.map(x => x.hookRate || 0));
+  const published = c.filter(x => x.tayangan > 0).length;
+  const viralPct = published > 0 ? Math.round((viralCnt / published) * 100) : 0;
+
+  renderHeroGauge(totViews, totKlik, bestHook, viralCnt);
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Klik Shopee
+      </div>
+      <div class="bento-num">${fmt(totKlik)}</div>
+      <div class="bento-foot">Affiliate aktif</div>
+    </div>
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Total Save
+      </div>
+      <div class="bento-num">${fmt(totSave)}</div>
+      <div class="bento-foot">+${fmt(totFol)} pengikut baru</div>
+    </div>
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4"/></svg>
+        Total Konten
+      </div>
+      <div class="bento-num">${c.length}</div>
+      <div class="bento-foot">${published} tayang &bull; ${c.length - published} jadwal</div>
+    </div>
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        Win Rate
+      </div>
+      <div class="bento-num">${viralPct}%</div>
+      <div class="bento-bar-bg"><div class="bento-bar-fill" style="width:${Math.max(12, viralPct)}%"></div></div>
+    </div>
+  `;
+
+  // Platform Split — Crimson Glass Sheen Cards (Ref #1)
+  const plats = [
+    { name: 'Facebook', code: 'FB', desc: 'Raw Frame + Shopee Affiliate' },
+    { name: 'Instagram', code: 'IG', desc: 'Paper-Collage V2 · News Tech' },
+    { name: 'TikTok', code: 'TT', desc: 'Format Cepat 35s · Fakta Unik' }
+  ];
+  document.getElementById('plat-list').innerHTML = plats.map((p, idx) => {
+    const sub = c.filter(x => x.platform.toLowerCase() === p.name.toLowerCase());
+    const v = sub.reduce((s, x) => s + x.tayangan, 0);
+    const k = sub.reduce((s, x) => s + x.klik, 0);
+    const sv = sub.reduce((s, x) => s + x.save, 0);
+    const isHot = v >= 1000;
+    return `
+      <div class="plat-glass ${isHot ? '' : 'subtle'}">
+        <div class="pg-left">
+          <div class="pg-name">${p.name}</div>
+          <div class="pg-sub">${sub.length} konten &bull; ${fmt(sv)} save &bull; ${p.desc}</div>
+        </div>
+        <div class="pg-right">
+          <div class="pg-nums">
+            <div class="pg-views">${fmt(v)}</div>
+            <div class="pg-extra">${k > 0 ? fmt(k) + ' klik' : 'Organik'}</div>
+          </div>
+          <div class="pg-icon-box">${p.code}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Top Winners
+  const winners = [...c].filter(x => x.tayangan >= 1000).sort((a, b) => b.tayangan - a.tayangan).slice(0, 4);
+  document.getElementById('top-winners').innerHTML = winners.map(contentCardHtml).join('');
+
+  renderContent();
+  renderTrend();
+  renderAffiliate();
+  renderCategories();
+}
+
+function renderContent() {
+  const q = (document.getElementById('q-search').value || '').toLowerCase();
+  const list = STATE.content.filter(x => {
+    if (STATE.platFilter !== 'ALL' && x.platform.toLowerCase() !== STATE.platFilter.toLowerCase()) return false;
+    if (q && !(x.judul + ' ' + x.kategori + ' ' + x.hook).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('content-list').innerHTML = list.length
+    ? list.map(contentCardHtml).join('')
+    : '<div style="text-align:center; padding:34px; color:var(--muted); font-size:13px;">Belum ada konten di filter ini.</div>';
+}
+
+function renderTrend() {
+  const tr = STATE.trend;
+  const tot = tr.reduce((s, x) => s + x.tayangan, 0);
+  document.getElementById('tr-total').textContent = fmt(tot);
+
+  // 1. Crimson Activity Heatmap (Ref #4)
+  const cells = tr.map(d => {
+    const day = d.tanggal.slice(8, 10);
+    let cls = '';
+    if (d.tayangan >= 10000) cls = 'l4';
+    else if (d.tayangan >= 700) cls = 'l3';
+    else if (d.tayangan >= 100) cls = 'l2';
+    else if (d.tayangan > 0) cls = 'l1';
+    return `<div class="hm-cell ${cls}" title="${d.tanggal}: ${fmt(d.tayangan)} views">${day}</div>`;
+  }).join('');
+  const activeDays = tr.filter(d => d.tayangan >= 50).length;
+  document.getElementById('tr-heatmap').innerHTML = `
+    <div class="hm-grid">${cells}</div>
+    <div class="hm-foot">
+      <span>${tr[0]?.tanggal || ''} &mdash; ${tr[tr.length - 1]?.tanggal || ''} (${activeDays} hari aktif)</span>
+      <div class="hm-legend">
+        <span>Low</span>
+        <span class="hm-dot" style="background:rgba(255,77,109,0.25)"></span>
+        <span class="hm-dot" style="background:#FF4D6D"></span>
+        <span class="hm-dot" style="background:#FF9EB0"></span>
+        <span>Peak</span>
+      </div>
+    </div>
+  `;
+
+  // 2. Strava-style Glowing Ember Area Chart (Ref #3)
+  const W = 420, H = 200, padL = 14, padR = 26, padT = 28, padB = 30;
+  const maxV = Math.max(100, ...tr.map(x => x.tayangan));
+  let peakIdx = 0;
+  tr.forEach((d, i) => { if (d.tayangan > tr[peakIdx].tayangan) peakIdx = i; });
+  document.getElementById('tr-peak-tag').textContent = 'PEAK ' + fmtShort(tr[peakIdx]?.tayangan || 0).toUpperCase();
+
+  const pts = tr.map((d, i) => {
+    const x = padL + (i / Math.max(1, tr.length - 1)) * (W - padL - padR);
+    // Use mild power scale (0.55) so early ramp days are still visible alongside the 65K spike
+    const ratio = Math.pow(d.tayangan / maxV, 0.52);
+    const y = padT + (1 - ratio) * (H - padT - padB);
+    return [x, y, d];
+  });
+
+  const lineD = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const areaD = lineD + ` L ${pts[pts.length-1][0].toFixed(1)} ${H-padB} L ${pts[0][0].toFixed(1)} ${H-padB} Z`;
+  const pk = pts[peakIdx];
+  const guides = pts.filter((_, i) => i % 3 === 0 || i === peakIdx).map(p =>
+    `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${H-padB}" stroke="rgba(255,140,80,${p === pk ? '0.65' : '0.14'})" stroke-width="${p === pk ? '1.3' : '1'}"/>`
+  ).join('');
+
+  document.getElementById('tr-svg').innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; overflow:visible;">
+      <defs>
+        <linearGradient id="emberFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FF571A" stop-opacity="0.65"/>
+          <stop offset="55%" stop-color="#B82C0B" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#0C0A09" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="emberGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="500" height="280">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      ${guides}
+      <path d="${areaD}" fill="url(#emberFill)"/>
+      <path d="${lineD}" fill="none" stroke="#FF5A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#emberGlow)"/>
+      <circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="11" fill="#FF5A1F" opacity="0.25"/>
+      <circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="5" fill="#FF6B2B" stroke="#FFFFFF" stroke-width="1.8"/>
+      <text x="${Math.min(W - 8, pk[0] - 8).toFixed(1)}" y="${Math.max(16, pk[1] - 12).toFixed(1)}" font-size="12" font-weight="800" fill="#FFFFFF" text-anchor="end">${fmtShort(pk[2].tayangan)}</text>
+      <text x="${padL}" y="${H - 8}" font-size="10" font-family="monospace" fill="#78716C">${tr[0]?.tanggal?.slice(5) || ''}</text>
+      <text x="${(W - padR + padL)/2}" y="${H - 8}" font-size="10" font-family="monospace" fill="#78716C" text-anchor="middle">${tr[Math.floor(tr.length/2)]?.tanggal?.slice(5) || ''}</text>
+      <text x="${W - padR}" y="${H - 8}" font-size="10" font-family="monospace" fill="#FF7847" font-weight="800" text-anchor="end">${tr[tr.length - 1]?.tanggal?.slice(5) || ''}</text>
+    </svg>
+  `;
+
+  document.getElementById('tr-list').innerHTML = [...tr].reverse().filter(d => d.tayangan > 0).map(d => {
+    const isPeak = d.tayangan >= 10000;
+    return `
+      <div class="trend-row ${isPeak ? 'peak' : ''}">
+        <div>
+          <div class="tr-date">${d.tanggal}</div>
+          <div class="tr-sub">${fmt(d.pemirsa)} pemirsa &bull; ${fmt(d.interaksi)} interaksi${d.pengikut ? ' &bull; +' + d.pengikut + ' fol' : ''}</div>
+        </div>
+        <div class="tr-val ${isPeak ? 'peak' : ''}">${fmt(d.tayangan)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAffiliate() {
+  const aff = STATE.affiliate || [];
+  const totSales = aff.reduce((s, x) => s + x.penjualan, 0);
+  const totComm  = aff.reduce((s, x) => s + x.komisi, 0);
+  const totQty   = aff.reduce((s, x) => s + x.qty, 0);
+  const directCnt = aff.filter(x => /direct/i.test(x.tipe) && !/indirect/i.test(x.tipe)).length;
+
+  document.getElementById('aff-count-badge').textContent = `${aff.length} Order`;
+  document.getElementById('aff-kpi').innerHTML = `
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Penjualan
+      </div>
+      <div class="bento-num" style="font-size:26px;">${fmtRp(totSales)}</div>
+      <div class="bento-foot">${totQty} produk terjual</div>
+    </div>
+    <div class="bento">
+      <div class="bento-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+        Komisi Kotor
+      </div>
+      <div class="bento-num" style="font-size:26px; color:#FF7847;">${fmtRp(totComm)}</div>
+      <div class="bento-foot">${directCnt} direct &bull; ${aff.length - directCnt} indirect</div>
+    </div>
+  `;
+
+  // Group by content code
+  const byC = {};
+  for (const x of aff) {
+    const k = x.kode || 'LAINNYA';
+    if (!byC[k]) {
+      const match = STATE.content.find(c => c.kode.toUpperCase() === k.toUpperCase());
+      byC[k] = { kode: k, judul: match ? match.judul : k, qty: 0, sales: 0, comm: 0 };
+    }
+    byC[k].qty += x.qty;
+    byC[k].sales += x.penjualan;
+    byC[k].comm += x.komisi;
+  }
+  const cArr = Object.values(byC).sort((a, b) => b.sales - a.sales);
+  document.getElementById('aff-by-content').innerHTML = cArr.length ? cArr.map(item => `
+    <div class="plat-glass">
+      <div class="pg-left">
+        <div class="pg-name">${item.judul}</div>
+        <div class="pg-sub">${item.kode} &bull; ${item.qty} produk terjual</div>
+      </div>
+      <div class="pg-right">
+        <div class="pg-nums">
+          <div class="pg-views">${fmtRp(item.sales)}</div>
+          <div class="pg-extra">Komisi ${fmtRp(item.comm)}</div>
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">Belum ada order tercatat.</div>';
+
+  // Sold products list (newest first)
+  document.getElementById('aff-list').innerHTML = [...aff].reverse().map(x => {
+    const isDirect = /direct/i.test(x.tipe) && !/indirect/i.test(x.tipe);
+    return `
+      <div class="c-card ${isDirect ? 'winner' : ''}">
+        <div class="c-top">
+          <div class="c-tags">
+            <span class="plat-tag ${isDirect ? 'st-win' : 'p-tt'}">${x.tipe}</span>
+            <span class="c-code">${x.kode} &bull; ${x.tanggal}</span>
+          </div>
+          <span class="st-badge ${/selesai/i.test(x.status) ? 'st-win' : 'st-pot'}">${x.status.toUpperCase()}</span>
+        </div>
+        <div class="c-title">${x.produk}</div>
+        <div class="c-cat">${x.kategori} &bull; Qty ${x.qty}</div>
+        <div class="c-metrics" style="grid-template-columns: 1fr 1fr;">
+          <div class="cm"><div class="cm-v">${fmtRp(x.penjualan)}</div><div class="cm-l">Penjualan</div></div>
+          <div class="cm"><div class="cm-v hot">${fmtRp(x.komisi)}</div><div class="cm-l">Komisi Kotor</div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCategories() {
+  const map = {};
+  for (const x of STATE.content) {
+    if (!x.kategori) continue;
+    if (!map[x.kategori]) map[x.kategori] = { name: x.kategori, cnt: 0, views: 0, save: 0, klik: 0 };
+    map[x.kategori].cnt++;
+    map[x.kategori].views += x.tayangan;
+    map[x.kategori].save += x.save;
+    map[x.kategori].klik += x.klik;
+  }
+  const arr = Object.values(map).sort((a, b) => b.views - a.views);
+  const maxV = Math.max(1, ...arr.map(x => x.views));
+  document.getElementById('cat-list').innerHTML = arr.map(cat => `
+    <div class="cat-card">
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <div style="font-size:15px; font-weight:700; color:#fff;">${cat.name}</div>
+        <div style="font-size:19px; font-weight:800; color:var(--coral);">${fmt(cat.views)}</div>
+      </div>
+      <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${Math.max(4, (cat.views / maxV) * 100)}%"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); font-weight:600;">
+        <span>${cat.cnt} konten &bull; ${fmt(cat.save)} save</span>
+        <span style="color:#FF8A93;">${fmt(cat.klik)} klik produk</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadData() {
+  const btn = document.getElementById('btn-refresh');
+  btn.textContent = '...';
+  try {
+    const r = await fetch('/api/data?ts=' + Date.now());
+    const d = await r.json();
+    STATE.content = d.content || [];
+    STATE.trend = d.trend || [];
+    STATE.affiliate = d.affiliate || [];
+    const dot = document.getElementById('sync-dot');
+    const txt = document.getElementById('sync-txt');
+    const notice = document.getElementById('snap-notice');
+    if (d.mode === 'live') {
+      dot.classList.remove('snap');
+      txt.textContent = 'Live Sync Sheet';
+      notice.style.display = 'none';
+    } else {
+      dot.classList.add('snap');
+      txt.textContent = 'Snapshot Terbaru';
+      notice.style.display = 'block';
+    }
+    renderAll();
+  } catch (e) {
+    document.getElementById('sync-txt').textContent = 'Gagal memuat';
+  }
+  btn.textContent = '↻ Sync';
+}
+
+let SPLASH_DONE = false;
+const SPLASH_START = Date.now();
+function dismissSplash() {
+  if (SPLASH_DONE) return;
+  SPLASH_DONE = true;
+  const el = document.getElementById('splash');
+  if (!el) return;
+  const elapsed = Date.now() - SPLASH_START;
+  const wait = Math.max(0, 3250 - elapsed);
+  setTimeout(() => {
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 550);
+  }, wait);
+}
+setTimeout(dismissSplash, 4200);
+
+loadData().finally(dismissSplash);
+</script>
+</body>
+</html>

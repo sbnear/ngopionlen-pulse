@@ -1,0 +1,16 @@
+{
+  "name": "NgopiOnlen Pulse",
+  "short_name": "NgopiOnlen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120F10",
+  "theme_color": "#050507",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
