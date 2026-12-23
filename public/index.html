@@ -96,7 +96,9 @@
     border: 1px solid rgba(255, 75, 23, 0.55);
     background: linear-gradient(135deg, rgba(255, 75, 23, 0.25), rgba(255, 46, 59, 0.18));
     color: #FFF4F0;
+    padding: 7px 10px;
   }
+  .btn-worklog svg { width: 15px; height: 15px; display: block; }
 
   /* WorkLog Fullscreen Dark Obsidian Graphic Milestone Pop-Up */
   .wl-modal {
@@ -664,7 +666,9 @@
       <div class="sync-pill"><span class="dot" id="sync-dot"></span><span id="sync-txt">Memuat data...</span></div>
     </div>
     <div class="top-actions">
-      <button class="btn-icon btn-worklog" onclick="openWorkLog()">✦ WorkLog</button>
+      <button class="btn-icon btn-worklog" onclick="openWorkLog()" aria-label="Share Milestone" title="Share Milestone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
       <button class="btn-icon" id="btn-refresh" onclick="loadData()">↻ Sync</button>
       <a class="btn-icon" href="https://docs.google.com/spreadsheets/d/1rHCiLmKoSoOj1YBmWTeebI3hEp4J6YE72zJoP7dAf0M/edit" target="_blank">Sheet ↗</a>
     </div>
@@ -789,12 +793,11 @@
   </nav>
 </div>
 
-<!-- WORKLOG DARK OBSIDIAN ACHIEVEMENT POP-UP -->
+<!-- MILESTONE SHARE POP-UP -->
 <div class="wl-modal" id="wl-modal">
   <div class="wl-bg-graphic" id="wl-bg-graphic" aria-hidden="true"></div>
   <div class="wl-float-layer" id="wl-float-layer" aria-hidden="true"></div>
   <div class="wl-float-scrim" aria-hidden="true"></div>
-  <div class="wl-top-tag">NGOPI ONLEN &bull; WORKLOG</div>
 
   <div class="wl-stage">
     <div class="wl-big-num" id="wl-num">150K</div>
@@ -803,7 +806,7 @@
   </div>
 
   <div class="wl-bottom">
-    <button class="wl-btn-share" onclick="shareWorkLog()">SHARE WORKLOG</button>
+    <button class="wl-btn-share" onclick="shareWorkLog()">SHARE MILESTONE</button>
     <div class="wl-btn-row">
       <button class="wl-link-btn" onclick="downloadWorkLog()">⬇ Simpan PNG (9:16)</button>
       <button class="wl-link-btn" id="wl-copy-btn" onclick="copyWorkLogCaption()">📋 Salin Caption</button>
@@ -1572,15 +1575,8 @@ async function generateWorkLogCanvas() {
   ctx.stroke();
   ctx.restore();
 
-  // 6. Top WorkLog Pill (clean pill radius clamped in roundRect)
-  roundRect(ctx, cx - 220, 156, 440, 58, 999);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.lineWidth = 2; ctx.stroke();
+  // 6. Centered Hero Typography (Milestone + Subtitle + Date, clean no top pill)
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(248, 242, 232, 0.82)'; ctx.font = '800 22px ui-monospace, monospace';
-  ctx.fillText('NGOPI ONLEN  •  WORKLOG', cx, 193);
-
-  // 7. Centered Hero Typography (Milestone + Subtitle + Date)
   ctx.save();
   const numGrad = ctx.createLinearGradient(0, cyMid - 150, 0, cyMid + 90);
   numGrad.addColorStop(0, '#FFFFFF');
