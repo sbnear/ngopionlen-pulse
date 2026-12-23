@@ -1355,13 +1355,11 @@ function generateWorkLogCanvas() {
   const tier = getHighestUnlockedTier(totViews);
   WL_UNLOCKED = tier;
 
-  const days = getMilestoneDays(c, tier.val);
-  const daysText = days ? `Tercapai dalam ${days} hari` : '';
   const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
 
   // Populate live modal + matching dark editorial background
   document.getElementById('wl-num').textContent = tier.lbl;
-  document.getElementById('wl-exact').textContent = daysText ? `${daysText} \u2022 ${dateStr}` : dateStr;
+  document.getElementById('wl-exact').textContent = dateStr;
   renderWorkLogBgSvg();
 
   // Render matching Dark Obsidian 1080x1350 (4:5) PNG for Facebook / IG / Threads sharing
@@ -1409,14 +1407,14 @@ function generateWorkLogCanvas() {
   // 3. Concentric Precision Orbital Rings behind Milestone Number
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, 565, 315, 0, Math.PI * 2);
+  ctx.arc(cx, 620, 315, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255, 120, 71, 0.16)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.beginPath();
   ctx.setLineDash([8, 14]);
-  ctx.arc(cx, 565, 425, 0, Math.PI * 2);
+  ctx.arc(cx, 620, 425, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.8;
   ctx.stroke();
@@ -1425,8 +1423,8 @@ function generateWorkLogCanvas() {
   // Subtle horizontal crosshair ticks
   ctx.strokeStyle = 'rgba(255, 120, 71, 0.28)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(76, 565); ctx.lineTo(155, 565); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W - 155, 565); ctx.lineTo(W - 76, 565); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(76, 620); ctx.lineTo(155, 620); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W - 155, 620); ctx.lineTo(W - 76, 620); ctx.stroke();
   ctx.restore();
 
   // 4. Subtle Ember Dust Particles + Editorial Corner Framing Hairlines
@@ -1461,30 +1459,21 @@ function generateWorkLogCanvas() {
   ctx.fillStyle = 'rgba(248, 242, 232, 0.82)'; ctx.font = '800 21px ui-monospace, monospace';
   ctx.fillText('NGOPI ONLEN  •  WORKLOG', cx, 142);
 
-  // 7. Centered Hero Typography (Milestone + Subtitle + Days + Date)
+  // 7. Centered Hero Typography (Milestone + Subtitle + Date)
   ctx.save();
-  const numGrad = ctx.createLinearGradient(0, 440, 0, 660);
+  const numGrad = ctx.createLinearGradient(0, 480, 0, 700);
   numGrad.addColorStop(0, '#FFFFFF');
   numGrad.addColorStop(1, '#FFE2D6');
   ctx.fillStyle = numGrad;
   ctx.shadowColor = 'rgba(255, 75, 23, 0.42)';
   ctx.shadowBlur = 44;
   ctx.font = '900 264px system-ui, -apple-system, sans-serif';
-  ctx.fillText(tier.lbl, cx, 635);
+  ctx.fillText(tier.lbl, cx, 675);
   ctx.restore();
 
   ctx.fillStyle = '#FF7847';
   ctx.font = '900 34px ui-monospace, monospace';
-  ctx.fillText('R E A C H   M I L E S T O N E', cx, 725);
-
-  if (daysText) {
-    roundRect(ctx, cx - 235, 778, 470, 62, 999);
-    ctx.fillStyle = 'rgba(12, 12, 16, 0.72)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 120, 71, 0.34)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#F3F4F6';
-    ctx.font = '700 30px system-ui, -apple-system, sans-serif';
-    ctx.fillText(daysText, cx, 819);
-  }
+  ctx.fillText('R E A C H   M I L E S T O N E', cx, 770);
 
   ctx.fillStyle = 'rgba(229, 231, 235, 0.52)';
   ctx.font = '700 23px ui-monospace, monospace';
@@ -1504,10 +1493,7 @@ function closeWorkLog() {
 }
 
 function getWorkLogCaption() {
-  const c = STATE.content || [];
-  const days = getMilestoneDays(c, WL_UNLOCKED.val);
-  const dur = days ? ` dalam ${days} hari` : '';
-  return `WorkLog — ${WL_UNLOCKED.lbl} Reach Milestone unlocked${dur}. Konsisten riset, eksekusi, dan perbaiki tiap hari.`;
+  return `WorkLog — ${WL_UNLOCKED.lbl} Reach Milestone unlocked. Konsisten riset, eksekusi, dan perbaiki tiap hari.`;
 }
 
 async function shareWorkLog() {
