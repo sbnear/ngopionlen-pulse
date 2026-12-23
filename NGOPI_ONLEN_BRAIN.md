@@ -57,6 +57,7 @@
 2. **Hashtag:** Tepat **5 hashtag** (wajib sertakan `#fyp`) untuk semua Reels/TikTok/post publik. **0 hashtag** untuk Facebook Groups.
 3. **Privasi Dapur:** Jangan pernah tampilkan komisi/produk rahasia/dashboard sensitif tanpa blur pada konten publik Build-in-Public.
 4. **Audio:** Jangan pernah pakai ulang SFX/backsound lama yang bermasalah. Gunakan `bgm_documentary_default.mp3` (fade-in 0.6s, fade-out 1.2s), `collage-studio/tech_sfx/` (IG), atau custom synthesized WAV (TikTok).
+5. **Housekeeping Penyimpanan Lokal (Aturan 7 Hari):** Hapus folder episode lama yang sudah tayang & berumur ≥ 7 hari (serta proyek batal) agar disk lokal tidak penuh — **JANGAN PERNAH hapus** folder/aset shared (`render_cdp.py`, `render_raw_frame.py`, `make_cover.py`, `overlay_template.html`, `bgm_documentary_default.mp3`, `tech_sfx/`, `bg_parchment.jpg`).
 
 ---
 

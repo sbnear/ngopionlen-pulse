@@ -92,6 +92,46 @@
     transition: background 0.15s, border-color 0.15s, transform 0.12s;
   }
   .btn-icon:active { transform: scale(0.95); background: rgba(255, 46, 59, 0.18); border-color: var(--line-red); }
+  .btn-worklog {
+    border: 1px solid rgba(255, 75, 23, 0.55);
+    background: linear-gradient(135deg, rgba(255, 75, 23, 0.25), rgba(255, 46, 59, 0.18));
+    color: #FFF4F0;
+  }
+
+  /* WorkLog Share Modal */
+  .wl-modal {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(5, 5, 7, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .wl-modal.open { display: flex; animation: fadeIn 0.2s ease; }
+  .wl-box { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+  .wl-head { display: flex; justify-content: space-between; align-items: center; }
+  .wl-title { font-size: 15px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.3px; }
+  .wl-close {
+    border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--ink);
+    width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer;
+  }
+  .wl-preview-wrap {
+    border-radius: 18px; overflow: hidden; border: 1px solid rgba(255, 75, 23, 0.35);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7); background: #120F10;
+  }
+  .wl-preview-wrap img { width: 100%; height: auto; display: block; }
+  .wl-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .wl-btn {
+    border: 1px solid var(--line); background: var(--card-2); color: #FFFFFF;
+    padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .wl-btn.primary {
+    grid-column: 1 / -1; border: none;
+    background: linear-gradient(135deg, #FF4B17, #FF2E3B);
+    box-shadow: 0 8px 24px rgba(255, 75, 23, 0.38);
+  }
+  .wl-btn:active { transform: scale(0.97); }
+  .wl-note { text-align: center; font-size: 11px; color: var(--muted); }
 
   .main { padding: 14px 16px; }
 
@@ -530,6 +570,7 @@
       <div class="sync-pill"><span class="dot" id="sync-dot"></span><span id="sync-txt">Memuat data...</span></div>
     </div>
     <div class="top-actions">
+      <button class="btn-icon btn-worklog" onclick="openWorkLog()">✦ WorkLog</button>
       <button class="btn-icon" id="btn-refresh" onclick="loadData()">↻ Sync</button>
       <a class="btn-icon" href="https://docs.google.com/spreadsheets/d/1rHCiLmKoSoOj1YBmWTeebI3hEp4J6YE72zJoP7dAf0M/edit" target="_blank">Sheet ↗</a>
     </div>
@@ -652,6 +693,25 @@
       </button>
     </div>
   </nav>
+</div>
+
+<!-- WORKLOG SHARE MODAL -->
+<div class="wl-modal" id="wl-modal" onclick="if(event.target===this) closeWorkLog()">
+  <div class="wl-box">
+    <div class="wl-head">
+      <div class="wl-title">✦ WorkLog Card (4:5 · Dapur Aman)</div>
+      <button class="wl-close" onclick="closeWorkLog()">✕</button>
+    </div>
+    <div class="wl-preview-wrap">
+      <img id="wl-img" alt="NgopiOnlen WorkLog" />
+    </div>
+    <div class="wl-actions">
+      <button class="wl-btn primary" onclick="shareWorkLog()">↗ Share ke Sosmed</button>
+      <button class="wl-btn" onclick="downloadWorkLog()">⬇ Simpan PNG</button>
+      <button class="wl-btn" id="wl-copy-btn" onclick="copyWorkLogCaption()">📋 Salin Caption</button>
+    </div>
+    <div class="wl-note">Hanya menampilkan metrik publik (views, viral, save). Data komisi &amp; affiliate tetap privat.</div>
+  </div>
 </div>
 
 <script>
@@ -1118,6 +1178,209 @@ async function loadData() {
     document.getElementById('sync-txt').textContent = 'Gagal memuat';
   }
   btn.textContent = '↻ Sync';
+}
+
+/* =========================================================
+   WORKLOG GENERATOR (1080x1350 4:5 Shareable Poster · Privacy Safe)
+   ========================================================= */
+let WL_DATA_URL = '';
+let WL_BLOB = null;
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+function generateWorkLogCanvas() {
+  const c = STATE.content || [];
+  const tr = STATE.trend || [];
+  const totViews = c.reduce((s, x) => s + x.tayangan, 0);
+  const totSave  = c.reduce((s, x) => s + x.save, 0);
+  const totFol   = c.reduce((s, x) => s + x.pengikut, 0);
+  const viralCnt = c.filter(x => x.tayangan >= 10000).length;
+  const bestHook = Math.max(0, ...c.map(x => x.hookRate || 0));
+  const top3 = [...c].filter(x => x.tayangan > 0).sort((a, b) => b.tayangan - a.tayangan).slice(0, 3);
+
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+
+  const W = 1080, H = 1350;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  // 1. Matte Obsidian Background (#120F10) + subtle grid + ambient ember glow
+  ctx.fillStyle = '#120F10';
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W * 0.5, 160, 40, W * 0.5, 220, 620);
+  glow.addColorStop(0, 'rgba(255, 75, 23, 0.24)');
+  glow.addColorStop(1, 'rgba(18, 15, 16, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(248, 242, 232, 0.04)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // 2. Top Header Strip
+  roundRect(ctx, 64, 64, 210, 46, 10);
+  ctx.fillStyle = '#FF4B17'; ctx.fill();
+  ctx.fillStyle = '#120F10'; ctx.font = '900 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText('WORKLOG', 108, 95);
+
+  ctx.fillStyle = '#9E9890'; ctx.font = '700 22px ui-monospace, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(dateStr + ' • BUILD IN PUBLIC', W - 64, 95);
+  ctx.textAlign = 'left';
+
+  ctx.strokeStyle = 'rgba(248, 242, 232, 0.12)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(64, 134); ctx.lineTo(W - 64, 134); ctx.stroke();
+
+  // 3. Brand Headline
+  ctx.fillStyle = '#F8F2E8'; ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+  ctx.fillText('NGOPI ONLEN', 64, 212);
+  ctx.fillStyle = '#FF4B17'; ctx.font = 'italic 400 54px Georgia, serif';
+  ctx.fillText('Pulse', 432, 212);
+  ctx.fillStyle = '#9E9890'; ctx.font = '600 24px system-ui, sans-serif';
+  ctx.fillText('Catatan progres organik lintas Facebook, Instagram & TikTok.', 64, 254);
+
+  // 4. Hero Views Card
+  roundRect(ctx, 64, 294, W - 128, 250, 28);
+  const hcGrad = ctx.createLinearGradient(0, 294, 0, 544);
+  hcGrad.addColorStop(0, 'rgba(255, 75, 23, 0.16)');
+  hcGrad.addColorStop(1, '#1B1718');
+  ctx.fillStyle = hcGrad; ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 75, 23, 0.45)'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  ctx.fillStyle = '#FF7847'; ctx.font = '800 22px ui-monospace, monospace';
+  ctx.fillText('TOTAL TAYANGAN TERCATAT', 104, 348);
+
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '900 108px system-ui, -apple-system, sans-serif';
+  ctx.fillText(fmt(totViews), 100, 464);
+
+  ctx.fillStyle = '#CBD5E1'; ctx.font = '700 24px system-ui, sans-serif';
+  ctx.fillText(`${c.length} konten diproduksi  •  Hook terbaik ${bestHook ? bestHook + '%' : '-'}  •  +${fmt(totFol)} pengikut`, 104, 514);
+
+  // 5. 3-Column Bento Strip
+  const kpis = [
+    { lbl: 'KONTEN VIRAL', val: String(viralCnt), sub: '≥ 10K Views' },
+    { lbl: 'TOTAL SAVE', val: fmt(totSave), sub: 'Disimpan audiens' },
+    { lbl: 'PLATFORM', val: '3', sub: 'FB · IG · TikTok' }
+  ];
+  const kw = (W - 128 - 32) / 3;
+  kpis.forEach((k, i) => {
+    const x = 64 + i * (kw + 16), y = 572;
+    roundRect(ctx, x, y, kw, 168, 22);
+    ctx.fillStyle = '#191617'; ctx.fill();
+    ctx.strokeStyle = 'rgba(248, 242, 232, 0.1)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#9E9890'; ctx.font = '800 18px ui-monospace, monospace';
+    ctx.fillText(k.lbl, x + 26, y + 42);
+    ctx.fillStyle = i === 0 ? '#FF4B17' : '#F8F2E8';
+    ctx.font = '900 58px system-ui, -apple-system, sans-serif';
+    ctx.fillText(k.val, x + 26, y + 112);
+    ctx.fillStyle = '#7C8292'; ctx.font = '600 19px system-ui, sans-serif';
+    ctx.fillText(k.sub, x + 26, y + 146);
+  });
+
+  // 6. Top 3 Konten Pemenang
+  ctx.fillStyle = '#9E9890'; ctx.font = '800 20px ui-monospace, monospace';
+  ctx.fillText('TOP KONTEN TERKUAT', 64, 792);
+
+  top3.forEach((item, i) => {
+    const y = 814 + i * 114;
+    roundRect(ctx, 64, y, W - 128, 98, 20);
+    ctx.fillStyle = i === 0 ? 'rgba(255, 75, 23, 0.12)' : '#191617'; ctx.fill();
+    ctx.strokeStyle = i === 0 ? 'rgba(255, 75, 23, 0.38)' : 'rgba(248, 242, 232, 0.09)';
+    ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = '#FF4B17'; ctx.font = '900 28px ui-monospace, monospace';
+    ctx.fillText('0' + (i + 1), 94, y + 58);
+
+    ctx.fillStyle = '#F8F2E8'; ctx.font = '800 26px system-ui, sans-serif';
+    const shortTitle = item.judul.length > 34 ? item.judul.slice(0, 34) + '…' : item.judul;
+    ctx.fillText(shortTitle, 152, y + 48);
+
+    ctx.fillStyle = '#9E9890'; ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText(`${item.platform}  •  ${item.kategori}`, 152, y + 78);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 32px system-ui, sans-serif';
+    ctx.fillText(fmt(item.tayangan), W - 94, y + 58);
+    ctx.textAlign = 'left';
+  });
+
+  // 7. Footer Signature
+  ctx.strokeStyle = 'rgba(248, 242, 232, 0.12)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(64, 1212); ctx.lineTo(W - 64, 1212); ctx.stroke();
+
+  ctx.fillStyle = '#F8F2E8'; ctx.font = '900 26px ui-monospace, monospace';
+  ctx.fillText('NGOPI ONLEN', 64, 1268);
+  ctx.fillStyle = '#9E9890'; ctx.font = '600 22px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('Konsisten riset, uji, & ukur tiap hari.', W - 64, 1268);
+  ctx.textAlign = 'left';
+
+  WL_DATA_URL = cv.toDataURL('image/png');
+  document.getElementById('wl-img').src = WL_DATA_URL;
+  cv.toBlob(b => { WL_BLOB = b; }, 'image/png');
+}
+
+function openWorkLog() {
+  generateWorkLogCanvas();
+  document.getElementById('wl-modal').classList.add('open');
+}
+function closeWorkLog() {
+  document.getElementById('wl-modal').classList.remove('open');
+}
+
+function getWorkLogCaption() {
+  const c = STATE.content || [];
+  const totViews = c.reduce((s, x) => s + x.tayangan, 0);
+  const viralCnt = c.filter(x => x.tayangan >= 10000).length;
+  return `WorkLog NgopiOnlen hari ini: tembus ${fmt(totViews)} tayangan organik dengan ${viralCnt} video pecah di atas 10K views. Pelajaran terbesarnya tetap sama—tes hook, baca retensi, perbaiki besoknya. Pelan-pelan tapi terukur.`;
+}
+
+async function shareWorkLog() {
+  const cap = getWorkLogCaption();
+  try {
+    if (navigator.share && WL_BLOB) {
+      const file = new File([WL_BLOB], 'WorkLog_NgopiOnlen.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: 'NgopiOnlen WorkLog', text: cap, files: [file] });
+        return;
+      }
+      await navigator.share({ title: 'NgopiOnlen WorkLog', text: cap });
+      return;
+    }
+  } catch (e) { /* user cancelled or unsupported */ }
+  downloadWorkLog();
+}
+
+function downloadWorkLog() {
+  if (!WL_DATA_URL) return;
+  const a = document.createElement('a');
+  const d = new Date().toISOString().slice(0, 10);
+  a.href = WL_DATA_URL;
+  a.download = `WorkLog_NgopiOnlen_${d}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function copyWorkLogCaption() {
+  const btn = document.getElementById('wl-copy-btn');
+  try {
+    await navigator.clipboard.writeText(getWorkLogCaption());
+    btn.textContent = '✓ Tersalin!';
+    setTimeout(() => { btn.textContent = '📋 Salin Caption'; }, 1800);
+  } catch (e) {
+    alert(getWorkLogCaption());
+  }
 }
 
 let SPLASH_DONE = false;
