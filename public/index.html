@@ -98,22 +98,34 @@
     color: #FFF4F0;
   }
 
-  /* WorkLog Fullscreen Dark Obsidian Pure-Flame Achievement Pop-Up */
+  /* WorkLog Fullscreen Dark Obsidian Graphic Milestone Pop-Up */
   .wl-modal {
     position: fixed; inset: 0; z-index: 200;
     background: #050507;
     background-image:
-      radial-gradient(ellipse 75% 42% at 50% 38%, rgba(255, 75, 23, 0.22), transparent 68%),
-      radial-gradient(ellipse 55% 25% at 50% 95%, rgba(255, 46, 59, 0.12), transparent 70%);
+      radial-gradient(ellipse 80% 45% at 50% 36%, rgba(255, 75, 23, 0.24), transparent 68%),
+      radial-gradient(ellipse 70% 32% at 50% 92%, rgba(255, 46, 59, 0.14), transparent 72%);
     display: none; flex-direction: column; align-items: center; justify-content: space-between;
     padding: calc(44px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
-    overflow-y: auto; text-align: center;
+    overflow: hidden; text-align: center;
   }
   .wl-modal.open { display: flex; animation: wlFlashIn 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+  .wl-bg-graphic {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .wl-bg-graphic svg {
+    width: 100%; height: 100%; display: block;
+  }
+  .wl-top-tag, .wl-stage, .wl-bottom { position: relative; z-index: 2; }
   @keyframes wlFlashIn {
     0% { opacity: 0; transform: scale(0.95); }
     100% { opacity: 1; transform: scale(1); }
   }
+  @keyframes wlPulseDot {
+    0%, 100% { opacity: 0.35; transform: scale(1); }
+    50% { opacity: 0.75; transform: scale(1.35); }
+  }
+  .wl-peak-halo { transform-box: fill-box; transform-origin: center; animation: wlPulseDot 2.2s ease-in-out infinite; }
   .wl-top-tag {
     font-size: 11.5px; font-weight: 800; letter-spacing: 2.6px; text-transform: uppercase;
     color: rgba(248, 242, 232, 0.72);
@@ -752,6 +764,7 @@
 
 <!-- WORKLOG DARK OBSIDIAN ACHIEVEMENT POP-UP -->
 <div class="wl-modal" id="wl-modal">
+  <div class="wl-bg-graphic" id="wl-bg-graphic" aria-hidden="true"></div>
   <div class="wl-top-tag">NGOPI ONLEN &bull; WORKLOG</div>
 
   <div class="wl-stage">
@@ -763,7 +776,7 @@
   <div class="wl-bottom">
     <button class="wl-btn-share" onclick="shareWorkLog()">SHARE WORKLOG</button>
     <div class="wl-btn-row">
-      <button class="wl-link-btn" onclick="downloadWorkLog()">⬇ Simpan PNG</button>
+      <button class="wl-link-btn" onclick="downloadWorkLog()">⬇ Simpan PNG (4:5)</button>
       <button class="wl-link-btn" id="wl-copy-btn" onclick="copyWorkLogCaption()">📋 Salin Caption</button>
     </div>
     <button class="wl-btn-cont" onclick="closeWorkLog()">CONTINUE</button>
@@ -1310,6 +1323,93 @@ function getMilestoneDays(contentList, targetVal) {
   return Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
 }
 
+function getWorkLogCurveNorm() {
+  // Build normalized (0..1) cumulative growth curve from live trend or content dates (evergreen)
+  const tr = (STATE.trend || []).filter(d => Number(d.tayangan) > 0);
+  if (tr.length >= 3) {
+    let acc = 0;
+    const cum = tr.map(d => { acc += Number(d.tayangan) || 0; return acc; });
+    const maxV = Math.max(1, cum[cum.length - 1]);
+    return cum.map(v => Math.pow(v / maxV, 0.78));
+  }
+  const dated = (STATE.content || [])
+    .filter(x => Number(x.tayangan) > 0)
+    .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')));
+  if (dated.length >= 3) {
+    let acc = 0;
+    const cum = dated.map(d => { acc += Number(d.tayangan) || 0; return acc; });
+    const maxV = Math.max(1, cum[cum.length - 1]);
+    return cum.map(v => Math.pow(v / maxV, 0.78));
+  }
+  // Graceful fallback upward trajectory
+  return [0.04, 0.08, 0.12, 0.19, 0.27, 0.38, 0.52, 0.71, 0.86, 1.0];
+}
+
+function renderWorkLogBgSvg(normVals) {
+  const W = 400, H = 760;
+  const x0 = 0, x1 = W;
+  const yBase = 635, yTop = 375;
+  const pts = normVals.map((v, i) => [
+    x0 + (i / Math.max(1, normVals.length - 1)) * (x1 - x0),
+    yBase - v * (yBase - yTop)
+  ]);
+
+  let lineD = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const mx = ((pts[i][0] + pts[i + 1][0]) / 2).toFixed(1);
+    const my = ((pts[i][1] + pts[i + 1][1]) / 2).toFixed(1);
+    lineD += ` Q ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}, ${mx} ${my}`;
+  }
+  const last = pts[pts.length - 1];
+  lineD += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+  const areaD = `${lineD} L ${W} ${H} L 0 ${H} Z`;
+
+  const ticks = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 7)) === 0 || i === pts.length - 1)
+    .map(p => `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${yBase + 35}" stroke="rgba(255,120,71,0.12)" stroke-width="1"/>`).join('');
+
+  const el = document.getElementById('wl-bg-graphic');
+  if (!el) return;
+  el.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="wlGrid" width="34" height="34" patternUnits="userSpaceOnUse">
+          <path d="M 34 0 L 0 0 0 34" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+        </pattern>
+        <radialGradient id="wlGridMaskGrad" cx="50%" cy="44%" r="58%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+          <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="wlGridMask"><rect width="${W}" height="${H}" fill="url(#wlGridMaskGrad)"/></mask>
+        <linearGradient id="wlAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FF4B17" stop-opacity="0.32"/>
+          <stop offset="55%" stop-color="#FF2E3B" stop-opacity="0.09"/>
+          <stop offset="100%" stop-color="#050507" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="wlLineGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FF2E3B" stop-opacity="0.25"/>
+          <stop offset="55%" stop-color="#FF571A" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#FFB088" stop-opacity="1"/>
+        </linearGradient>
+        <filter id="wlCurveGlow" filterUnits="userSpaceOnUse" x="-40" y="300" width="480" height="400">
+          <feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#wlGrid)" mask="url(#wlGridMask)"/>
+      <circle cx="${W / 2}" cy="335" r="145" fill="none" stroke="rgba(255,120,71,0.13)" stroke-width="1"/>
+      <circle cx="${W / 2}" cy="335" r="205" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4 7"/>
+      <line x1="28" y1="335" x2="62" y2="335" stroke="rgba(255,120,71,0.22)" stroke-width="1"/>
+      <line x1="${W - 62}" y1="335" x2="${W - 28}" y2="335" stroke="rgba(255,120,71,0.22)" stroke-width="1"/>
+      ${ticks}
+      <path d="${areaD}" fill="url(#wlAreaGrad)"/>
+      <path d="${lineD}" fill="none" stroke="url(#wlLineGrad)" stroke-width="2.6" stroke-linecap="round" filter="url(#wlCurveGlow)"/>
+      <circle class="wl-peak-halo" cx="${(last[0] - 8).toFixed(1)}" cy="${last[1].toFixed(1)}" r="14" fill="#FF5A1F"/>
+      <circle cx="${(last[0] - 8).toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="#FFFFFF" stroke="#FF5A1F" stroke-width="2"/>
+    </svg>
+  `;
+}
+
 function generateWorkLogCanvas() {
   const c = STATE.content || [];
   const totViews = c.reduce((s, x) => s + x.tayangan, 0);
@@ -1319,55 +1419,211 @@ function generateWorkLogCanvas() {
   const days = getMilestoneDays(c, tier.val);
   const daysText = days ? `Tercapai dalam ${days} hari` : '';
   const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const normCurve = getWorkLogCurveNorm();
 
-  // Populate live modal (Milestone + days + date, NO logo/flame)
+  // Populate live modal + matching live SVG background graphic
   document.getElementById('wl-num').textContent = tier.lbl;
   document.getElementById('wl-exact').textContent = daysText ? `${daysText} \u2022 ${dateStr}` : dateStr;
+  renderWorkLogBgSvg(normCurve);
 
-  // Render matching Dark Obsidian 1080x1350 PNG for sharing (typography only, no logo)
+  // Render matching Dark Obsidian 1080x1350 (4:5) PNG for Facebook / IG / Threads sharing
   const W = 1080, H = 1350;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
+  const cx = W / 2;
 
-  // 1. Deep Obsidian Canvas matching Home (#050507) + ambient ember halo
+  // 1. Deep Obsidian Canvas (#050507) + layered ambient ember halos
   ctx.fillStyle = '#050507';
   ctx.fillRect(0, 0, W, H);
 
-  const glow = ctx.createRadialGradient(W / 2, 500, 30, W / 2, 500, 470);
-  glow.addColorStop(0, 'rgba(255, 75, 23, 0.30)');
-  glow.addColorStop(0.55, 'rgba(255, 46, 59, 0.10)');
-  glow.addColorStop(1, 'rgba(5, 5, 7, 0)');
-  ctx.fillStyle = glow;
+  const glowTop = ctx.createRadialGradient(cx, 540, 40, cx, 540, 560);
+  glowTop.addColorStop(0, 'rgba(255, 75, 23, 0.30)');
+  glowTop.addColorStop(0.5, 'rgba(255, 46, 59, 0.11)');
+  glowTop.addColorStop(1, 'rgba(5, 5, 7, 0)');
+  ctx.fillStyle = glowTop;
   ctx.fillRect(0, 0, W, H);
 
-  // Top WorkLog Pill
-  roundRect(ctx, W / 2 - 195, 110, 390, 50, 999);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(248, 242, 232, 0.78)'; ctx.font = '800 20px ui-monospace, monospace';
-  ctx.fillText('NGOPI ONLEN  •  WORKLOG', W / 2, 142);
+  const glowBot = ctx.createRadialGradient(cx, 1220, 40, cx, 1220, 520);
+  glowBot.addColorStop(0, 'rgba(255, 46, 59, 0.16)');
+  glowBot.addColorStop(1, 'rgba(5, 5, 7, 0)');
+  ctx.fillStyle = glowBot;
+  ctx.fillRect(0, 0, W, H);
 
-  // 2. Centered Typography (Milestone + Subtitle + Days + Date, NO logo/flame)
-  const cx = W / 2;
+  // 2. Subtle Architectural Grid (faded smoothly toward outer edges)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+  ctx.lineWidth = 1.5;
+  const step = 64;
+  for (let x = step; x < W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = step; y < H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  const gridVig = ctx.createRadialGradient(cx, 580, 180, cx, 580, 740);
+  gridVig.addColorStop(0, 'rgba(5, 5, 7, 0)');
+  gridVig.addColorStop(1, 'rgba(5, 5, 7, 0.92)');
+  ctx.fillStyle = gridVig;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // 3. Concentric Precision Orbital Rings behind Milestone Number
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, 565, 315, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 120, 71, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.setLineDash([8, 14]);
+  ctx.arc(cx, 565, 425, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Subtle horizontal crosshair ticks
+  ctx.strokeStyle = 'rgba(255, 120, 71, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(76, 565); ctx.lineTo(155, 565); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W - 155, 565); ctx.lineTo(W - 76, 565); ctx.stroke();
+  ctx.restore();
+
+  // 4. Live Evergreen Cumulative Growth Curve Graphic (sweeping across lower-mid)
+  const gLeft = 0, gRight = W - 72;
+  const gBase = 1130, gTop = 760;
+  const pts = normCurve.map((v, i) => [
+    gLeft + (i / Math.max(1, normCurve.length - 1)) * (gRight - gLeft),
+    gBase - v * (gBase - gTop)
+  ]);
+
+  // Vertical hairline data stems
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 120, 71, 0.14)';
+  ctx.lineWidth = 1.5;
+  const tickStep = Math.max(1, Math.floor(pts.length / 8));
+  pts.forEach((p, i) => {
+    if (i % tickStep === 0 || i === pts.length - 1) {
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], gBase + 55); ctx.stroke();
+    }
+  });
+
+  // Smooth curve path helper
+  const traceCurve = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+      const my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const lastP = pts[pts.length - 1];
+    ctx.lineTo(lastP[0], lastP[1]);
+  };
+
+  // Gradient fill under curve
+  traceCurve();
+  ctx.lineTo(W, pts[pts.length - 1][1]);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  const areaGrad = ctx.createLinearGradient(0, gTop, 0, H);
+  areaGrad.addColorStop(0, 'rgba(255, 75, 23, 0.36)');
+  areaGrad.addColorStop(0.55, 'rgba(255, 46, 59, 0.11)');
+  areaGrad.addColorStop(1, 'rgba(5, 5, 7, 0)');
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
+
+  // Glowing curve stroke
+  traceCurve();
+  const strokeGrad = ctx.createLinearGradient(0, 0, W, 0);
+  strokeGrad.addColorStop(0, 'rgba(255, 46, 59, 0.30)');
+  strokeGrad.addColorStop(0.55, 'rgba(255, 90, 31, 0.92)');
+  strokeGrad.addColorStop(1, '#FFB088');
+  ctx.strokeStyle = strokeGrad;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(255, 75, 23, 0.75)';
+  ctx.shadowBlur = 24;
+  ctx.stroke();
+
+  // Peak milestone beacon node
+  const pk = pts[pts.length - 1];
+  ctx.shadowBlur = 0;
+  const pkGlow = ctx.createRadialGradient(pk[0], pk[1], 4, pk[0], pk[1], 48);
+  pkGlow.addColorStop(0, 'rgba(255, 120, 71, 0.75)');
+  pkGlow.addColorStop(1, 'rgba(255, 75, 23, 0)');
+  ctx.fillStyle = pkGlow;
+  ctx.beginPath(); ctx.arc(pk[0], pk[1], 48, 0, Math.PI * 2); ctx.fill();
+
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 260px system-ui, -apple-system, sans-serif';
-  ctx.fillText(tier.lbl, cx, 640);
+  ctx.strokeStyle = '#FF5A1F';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(pk[0], pk[1], 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // 5. Subtle Ember Dust Particles + Editorial Corner Framing Hairlines
+  ctx.save();
+  const sparks = [
+    [190, 340, 3.2, 0.45], [880, 310, 2.8, 0.40], [260, 740, 2.5, 0.35],
+    [820, 480, 3.5, 0.50], [150, 520, 2.2, 0.30], [920, 620, 2.6, 0.38],
+    [340, 260, 2.4, 0.32], [740, 250, 3.0, 0.42], [650, 890, 2.8, 0.38],
+    [410, 960, 2.2, 0.30]
+  ];
+  for (const [sx, sy, sr, sa] of sparks) {
+    ctx.fillStyle = `rgba(255, 155, 110, ${sa})`;
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+  }
+  // Minimal corner L-brackets
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 2.5;
+  const pad = 54, arm = 30;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + arm); ctx.lineTo(pad, pad); ctx.lineTo(pad + arm, pad);
+  ctx.moveTo(W - pad - arm, pad); ctx.lineTo(W - pad, pad); ctx.lineTo(W - pad, pad + arm);
+  ctx.moveTo(pad, H - pad - arm); ctx.lineTo(pad, H - pad); ctx.lineTo(pad + arm, H - pad);
+  ctx.moveTo(W - pad - arm, H - pad); ctx.lineTo(W - pad, H - pad); ctx.lineTo(W - pad, H - pad - arm);
+  ctx.stroke();
+  ctx.restore();
+
+  // 6. Top WorkLog Pill
+  roundRect(ctx, cx - 210, 108, 420, 54, 999);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(248, 242, 232, 0.82)'; ctx.font = '800 21px ui-monospace, monospace';
+  ctx.fillText('NGOPI ONLEN  •  WORKLOG', cx, 142);
+
+  // 7. Centered Hero Typography (Milestone + Subtitle + Days + Date)
+  ctx.save();
+  const numGrad = ctx.createLinearGradient(0, 440, 0, 660);
+  numGrad.addColorStop(0, '#FFFFFF');
+  numGrad.addColorStop(1, '#FFE2D6');
+  ctx.fillStyle = numGrad;
+  ctx.shadowColor = 'rgba(255, 75, 23, 0.42)';
+  ctx.shadowBlur = 44;
+  ctx.font = '900 264px system-ui, -apple-system, sans-serif';
+  ctx.fillText(tier.lbl, cx, 635);
+  ctx.restore();
 
   ctx.fillStyle = '#FF7847';
   ctx.font = '900 34px ui-monospace, monospace';
-  ctx.fillText('R E A C H   M I L E S T O N E', cx, 735);
+  ctx.fillText('R E A C H   M I L E S T O N E', cx, 725);
 
   if (daysText) {
-    ctx.fillStyle = '#E5E7EB';
-    ctx.font = '700 36px system-ui, -apple-system, sans-serif';
-    ctx.fillText(daysText, cx, 835);
+    roundRect(ctx, cx - 235, 778, 470, 62, 999);
+    ctx.fillStyle = 'rgba(12, 12, 16, 0.72)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 120, 71, 0.34)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#F3F4F6';
+    ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(daysText, cx, 819);
   }
 
-  ctx.fillStyle = '#7C8292';
-  ctx.font = '700 24px ui-monospace, monospace';
-  ctx.fillText(dateStr, cx, 1215);
+  ctx.fillStyle = 'rgba(229, 231, 235, 0.52)';
+  ctx.font = '700 23px ui-monospace, monospace';
+  ctx.fillText(dateStr, cx, 1235);
   ctx.textAlign = 'left';
 
   WL_DATA_URL = cv.toDataURL('image/png');
@@ -1391,9 +1647,11 @@ function getWorkLogCaption() {
 
 async function shareWorkLog() {
   const cap = getWorkLogCaption();
+  // Auto-copy caption so user can immediately paste on Facebook / IG if native share drops text
+  try { if (navigator.clipboard) await navigator.clipboard.writeText(cap); } catch (e) {}
   try {
     if (navigator.share && WL_BLOB) {
-      const file = new File([WL_BLOB], 'WorkLog_NgopiOnlen.png', { type: 'image/png' });
+      const file = new File([WL_BLOB], `WorkLog_NgopiOnlen_${WL_UNLOCKED.lbl}.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ title: 'NgopiOnlen WorkLog', text: cap, files: [file] });
         return;
